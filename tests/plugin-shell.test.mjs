@@ -264,10 +264,11 @@ test("Codex MCP registration admits protected tools to Code Mode without changin
   const manifest = JSON.parse(await fs.readFile(path.join(pluginDirectory, ".codex-plugin/plugin.json"), "utf8"));
   const claude = JSON.parse(await fs.readFile(path.join(pluginDirectory, ".mcp.json"), "utf8"));
   const cursor = JSON.parse(await fs.readFile(path.join(pluginDirectory, ".cursor-plugin/mcp.json"), "utf8"));
-  // These stdio registrations receive current-turn metadata in Code Mode.
-  // Keep deferred discovery excluded so only the Code Mode policy changes.
-  for (const [name, codexName] of [["trelio", "trelio-runtime"], ["trelio-remote-skills", "trelio-runtime-local"]]) {
-    assert.deepEqual(manifest.mcpServers[codexName].omit_tools_from, ["deferred"]);
+  // The exact registered name survives for historical Apps, but no model
+  // surface should advertise a second catalogue.
+  assert.deepEqual(manifest.mcpServers["trelio-runtime"].omit_tools_from, ["deferred"]);
+  assert.deepEqual(manifest.mcpServers["trelio-runtime-local"].omit_tools_from, ["direct", "deferred", "code_mode"]);
+  for (const name of ["trelio", "trelio-remote-skills"]) {
     assert.equal(claude.mcpServers[name].omit_tools_from, undefined);
     assert.equal(cursor.mcpServers[name].omit_tools_from, undefined);
   }
@@ -281,7 +282,7 @@ test("existing Codex companion does not match either new registration", async ()
   const matcher = new RegExp(hooks.hooks.PreToolUse[0].matcher, "u");
   assert.deepEqual(manifest.hooks, { hooks: {} });
   assert.deepEqual(Object.keys(manifest.mcpServers), ["trelio-runtime", "trelio-runtime-local"]);
-  for (const [server, tool] of [["trelio-runtime", "get_task"], ["trelio-runtime-local", "continue_trelio_local_action"]]) {
+  for (const [server, tool] of [["trelio-runtime", "get_task"], ["trelio-runtime-local", "get_task_proposal_app_state"]]) {
     for (const name of [server, server.replaceAll("-", "_"), `plugin_trelio-agent-workspaces_${server}`]) {
       assert.equal(matcher.test(`mcp__${name}__${tool}`), false);
     }
@@ -304,7 +305,7 @@ test("bundled skills reserve hook troubleshooting for the legacy route", async (
   // instructions can be loaded from MCP.
   for (const entry of entries) {
     const markdown = await fs.readFile(path.join(pluginDirectory, manifest.skills, entry), "utf8");
-    assert.match(markdown, /`trelio-runtime` и `trelio-runtime-local`/u, entry);
+    assert.match(markdown, /`trelio-runtime`/u, entry);
     assert.match(markdown, /`TRELIO_RUNTIME_ADMISSION_REJECTED`/u, entry);
     assert.match(markdown, /[Пп]режн(?:ий|ем)\s+маршрут/u, entry);
     assert.match(markdown, /`reason=missing`/u, entry);
@@ -321,8 +322,8 @@ test("both Codex MCP registrations get a distributed bounded startup deadline", 
   // individual tools and other clients keep their separate deadlines.
   assert.equal(codex.mcpServers["trelio-runtime"].startup_timeout_sec, 60);
   assert.equal(codex.mcpServers["trelio-runtime"].tool_timeout_sec, 660);
-  assert.deepEqual(codex.mcpServers["trelio-runtime"].args.slice(-2), ["--codex", "remote"]);
-  assert.deepEqual(codex.mcpServers["trelio-runtime-local"].args.slice(-2), ["--codex", "local"]);
+  assert.deepEqual(codex.mcpServers["trelio-runtime"].args.slice(-2), ["--codex", "unified"]);
+  assert.deepEqual(codex.mcpServers["trelio-runtime-local"].args.slice(-2), ["--codex", "app-compat"]);
   assert.equal(codex.mcpServers["trelio-runtime-local"].startup_timeout_sec, 60);
   assert.equal(codex.mcpServers["trelio-runtime-local"].tool_timeout_sec, 660);
   assert.equal(claude.mcpServers.trelio.startup_timeout_sec, undefined);

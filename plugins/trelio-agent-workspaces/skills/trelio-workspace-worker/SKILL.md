@@ -112,7 +112,7 @@ references. Переиспользуй их, пока полная версия 
 
 ## Доказательство runtime
 
-В актуальном Codex (`trelio-runtime` и `trelio-runtime-local`) proof добавляет
+В актуальном Codex (`trelio-runtime`) proof добавляет
 рантайм. Не создавай, не копируй, не сохраняй и не повторяй `runtimeSessionProof`.
 При `TRELIO_RUNTIME_OBSERVATION_REQUIRED`, `TRELIO_RUNTIME_ADMISSION_REJECTED`
 или совместимом `TRELIO_RUNTIME_HOOK_REQUIRED` останови защищённую работу,

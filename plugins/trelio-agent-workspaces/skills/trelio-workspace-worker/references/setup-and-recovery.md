@@ -12,7 +12,7 @@ bridge возвращает `TRELIO_GIT_REQUIRED`, Trelio отклоняет у�
 
 Не создавай, не копируй и не повторяй `runtimeSessionProof`. Поиск
 подключений и восстановление pairing/session доступны без допуска.
-В актуальном Codex (`trelio-runtime` и `trelio-runtime-local`) proof
+В актуальном Codex (`trelio-runtime`) proof
 добавляет локальный рантайм. При `TRELIO_RUNTIME_OBSERVATION_REQUIRED`,
 `TRELIO_RUNTIME_ADMISSION_REJECTED` или совместимом
 `TRELIO_RUNTIME_HOOK_REQUIRED` сохрани код и `reason`, останови защищённую

@@ -24,7 +24,7 @@ runtime. Отсутствие назначения skill означает лиш
 Trelio в контексте, а не запрет компании.
 
 Поиск каталога доступен без допуска. Для `get_agent_skill` в актуальном Codex
-(`trelio-runtime` и `trelio-runtime-local`) proof добавляет рантайм.
+(`trelio-runtime`) proof добавляет рантайм.
 Не создавай и не копируй runtime-поля. При `TRELIO_RUNTIME_OBSERVATION_REQUIRED`,
 `TRELIO_RUNTIME_ADMISSION_REJECTED` или совместимом
 `TRELIO_RUNTIME_HOOK_REQUIRED` останови защищённую работу, сохрани код и

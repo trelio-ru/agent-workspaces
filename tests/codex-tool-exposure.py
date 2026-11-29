@@ -153,7 +153,7 @@ class Peer(http.server.BaseHTTPRequestHandler):
 
 
 class Fixture:
-    def initialize(self, root, binary, lite, startup_timeout_override=1):
+    def initialize(self, root, binary, lite, startup_timeout_override=1, legacy_split=False):
         # None tests the distributed deadlines with a local handshake and a
         # remote catalog past the old 30 s boundary. Other exposure cases
         # retain their deliberately tiny 1 s budget and failed first client.
@@ -212,8 +212,9 @@ direct_only_tool_namespaces=[]
                 registrations[name]["startup_timeout_sec"] = startup_timeout_override
             elif "startup_timeout_sec" in declaration[name]:
                 registrations[name]["startup_timeout_sec"] = declaration[name]["startup_timeout_sec"]
-            registrations[name]["omit_tools_from"] = declaration[name]["omit_tools_from"]
-        (plugin / ".codex-plugin/plugin.json").write_text(json.dumps({
+            registrations[name]["omit_tools_from"] = ["deferred"] if legacy_split else declaration[name]["omit_tools_from"]
+        self.manifest_path = plugin / ".codex-plugin/plugin.json"
+        self.manifest_path.write_text(json.dumps({
             "name": "fixture", "version": "1.0.0", "description": "Isolated protocol fixture",
             "mcpServers": registrations}))
         for args in (["plugin", "marketplace", "add", str(market), "--json"],
@@ -267,6 +268,17 @@ direct_only_tool_namespaces=[]
                 return turn_id
         raise AssertionError("Synthetic turn timed out")
 
+    def install_unified(self):
+        manifest = json.loads(self.manifest_path.read_text())
+        declaration = json.loads(MANIFEST.read_text())["mcpServers"]
+        for name in NAMESPACES:
+            manifest["mcpServers"][name]["omit_tools_from"] = declaration[name]["omit_tools_from"]
+        manifest["version"] = "1.0.1"
+        self.manifest_path.write_text(json.dumps(manifest))
+        subprocess.run([self.binary, "plugin", "add", "fixture@fixture-market", "--json"],
+                       env=self.env, cwd=self.root / "cwd", capture_output=True, timeout=30, check=True)
+        self.request("config/mcpServer/reload")
+
     def reconnect(self, thread):
         config = self.config.read_text()
         assert re.search(r"enabled\s*=\s*true", config), "CLI must have installed the fixture plugin"
@@ -317,7 +329,7 @@ class ExposureTests(unittest.TestCase):
                 self.assertTrue(set(NAMESPACES.values()).isdisjoint(fixture.captured[-1]))
                 fixture.dispatch = True
                 fixture.turn(thread)
-                self.assertEqual({name for name, _ in fixture.calls}, set(NAMESPACES))
+                self.assertEqual({name for name, _ in fixture.calls}, {REMOTE_SERVER})
             finally:
                 if fixture:
                     fixture.close()
@@ -335,7 +347,7 @@ class ExposureTests(unittest.TestCase):
                     fixture.reconnect(thread)
                     fixture.dispatch = True
                     turn_id = fixture.turn(thread)
-                    self.assertEqual({name for name, _ in fixture.calls}, set(NAMESPACES))
+                    self.assertEqual({name for name, _ in fixture.calls}, {REMOTE_SERVER})
                     for _, metadata in fixture.calls:
                         self.assertEqual(metadata.get("threadId"), thread)
                         turn = metadata["x-codex-turn-metadata"]
@@ -343,18 +355,58 @@ class ExposureTests(unittest.TestCase):
                         self.assertEqual(turn["model"], "fixture")
                         self.assertEqual(turn["reasoning_effort"], "high")
                     output = "".join(fixture.model_outputs)
-                    for name in NAMESPACES:
-                        self.assertIn("READ_ACCEPTED_" + name, output)
+                    self.assertIn("READ_ACCEPTED_" + REMOTE_SERVER, output)
+                    self.assertNotIn("READ_ACCEPTED_" + LOCAL_SERVER, output)
                     self.assertNotIn("PRIVATE_APP_SENTINEL", output)
                     detail = fixture.request("thread/read", {"threadId": thread, "includeTurns": True})
                     calls = [item for turn in detail["thread"]["turns"] for item in turn["items"]
                              if item["type"] == "mcpToolCall"]
-                    self.assertEqual({call["server"] for call in calls}, set(NAMESPACES))
+                    self.assertEqual({call["server"] for call in calls}, {REMOTE_SERVER})
                     for call in calls:
                         self.assertEqual(call["mcpAppResourceUri"], "ui://fixture/card")
                         self.assertEqual(call["result"]["_meta"]["fixturePrivateAppData"], "PRIVATE_APP_SENTINEL")
                 finally:
                     fixture.close()
+
+
+    def test_existing_chat_and_historical_app_survive_unified_catalogue(self):
+        with tempfile.TemporaryDirectory(prefix="trelio-codex-unified-") as directory:
+            fixture = Fixture()
+            try:
+                fixture.initialize(Path(directory), CODEX_BINARY, False, startup_timeout_override=8, legacy_split=True)
+                fixture.slow_catalog_seconds = 0
+                thread = fixture.start(ephemeral=False)
+                fixture.dispatch = True
+                fixture.turn(thread)
+                history = fixture.request("thread/read", {"threadId": thread, "includeTurns": True})
+                old_card = next(item for turn in history["thread"]["turns"] for item in turn["items"]
+                                if item["type"] == "mcpToolCall" and item["server"] == LOCAL_SERVER)
+                self.assertEqual(old_card["mcpAppResourceUri"], "ui://fixture/card")
+
+                fixture.install_unified()
+                fixture.calls.clear()
+                fixture.dispatch = True
+                turn_id = fixture.turn(thread)
+                self.assertEqual([name for name, _ in fixture.calls], [REMOTE_SERVER])
+                metadata = fixture.calls[0][1]
+                self.assertEqual(metadata["threadId"], thread)
+                self.assertEqual(metadata["x-codex-turn-metadata"]["turn_id"], turn_id)
+                self.assertEqual(metadata["x-codex-turn-metadata"]["model"], "fixture")
+                self.assertEqual(metadata["x-codex-turn-metadata"]["reasoning_effort"], "high")
+
+                # This is the exact native route used by a card in history.
+                # The name must still resolve even though its tools no longer
+                # appear in direct/deferred/Code Mode model discovery.
+                resource = fixture.request("mcpServer/resource/read", {
+                    "threadId": thread, "server": LOCAL_SERVER, "uri": old_card["mcpAppResourceUri"],
+                    "originCallId": old_card["id"]})
+                self.assertEqual(resource["contents"][0]["text"], "<p>Fixture card</p>")
+                result = fixture.request("mcpServer/tool/call", {
+                    "threadId": thread, "server": LOCAL_SERVER, "tool": "read_probe", "arguments": {}})
+                self.assertEqual(result["_meta"]["fixturePrivateAppData"], "PRIVATE_APP_SENTINEL")
+                self.assertEqual(fixture.calls[-1][0], LOCAL_SERVER)
+            finally:
+                fixture.close()
 
 
 if __name__ == "__main__":
