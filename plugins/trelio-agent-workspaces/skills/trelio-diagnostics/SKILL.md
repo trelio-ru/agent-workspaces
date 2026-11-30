@@ -28,7 +28,7 @@ credential-файлы и необработанное состояние hook.
 
 ## Проверяй уровни независимо
 
-В Codex с MCP `trelio-runtime` и `trelio-runtime-local` следуй returned
+В Codex с `trelio-runtime` следуй returned
 `liveVerification` для рантайма. При `liveVerification.hook.state=not_applicable`
 пропусти все шаги проверки hook/trust и plan/apply старых namespaces.
 Подключение нового MCP выполняет `trelio_connect`.
@@ -191,7 +191,7 @@ namespace: удалённый – `plugin:trelio-agent-workspaces:trelio`, ло�
 
 ## Точно различай ошибки допуска и версии
 
-В актуальном Codex (`trelio-runtime` и `trelio-runtime-local`) сохрани код
+В актуальном Codex (`trelio-runtime`) сохрани код
 `TRELIO_RUNTIME_OBSERVATION_REQUIRED`, `TRELIO_RUNTIME_ADMISSION_REJECTED`
 или совместимый `TRELIO_RUNTIME_HOOK_REQUIRED` и точный `reason`. Проверяй
 доступность наблюдения текущего хода и привязку сессии на фактическом
@@ -297,7 +297,7 @@ lifecycle matchers с будущими версиями. Оно запускае
   только после доказанного удаления cwd host; обычный отсутствующий файл или
   явно заданный каталог Workspace – другой сбой.
 - Ошибка только локального MCP: проверь точную команду клиента. В актуальном
-  Codex это `trelio-runtime-local` с аргументами `mcp --codex local`. Для
+  Codex это `trelio-runtime` с аргументами `mcp --codex unified` (в прежней установке `trelio-runtime-local`). Для
   прежнего `trelio-remote-skills` команда `codex mcp list --json` должна
   показывать `./scripts/launch-trelio-node`
   с аргументами `./scripts/trelio-host-runtime-loader.mjs mcp`

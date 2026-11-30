@@ -88,7 +88,9 @@ provider-tag workflow или внутренние release playbooks в этот 
   только clean `codex/*` worktree и exact local branch, уже достижимую из
   свежего `origin/main`; squash/rebase merge требует отдельного
   `--merged-pr <number-or-url>`. `git:new-worktree` fail-closed блокирует новую
-  задачу, если обычный merged worktree оставлен.
+  задачу, если обычный merged worktree оставлен. Чистые, уже влитые worktree
+  из штатного списка заверши через `git:finish-worktree` без отдельного
+  подтверждения и повтори исходную команду.
   Этот maintainer helper не входит в plugin package: path whitespace сохраняется,
   worktree inventory читается с NUL framing, diagnostic stderr блокирует cleanup
   даже при exit 0. Проверять реальными Git fixtures до destructive шага.
@@ -118,7 +120,11 @@ provider-tag workflow или внутренние release playbooks в этот 
   Сначала совместимые backend и signed runtime, затем новый main. Existing
   component остаётся для предыдущего main и отката, без переноса approvals.
   Проверять оба маршрута с установленным companion и сохранённым trust.
-  Эти два MCP доступны через Code Mode. Исключение для deferred сохраняется.
+  `trelio-runtime` объединяет локальные и серверные tools для direct и Code
+  Mode. `trelio-runtime-local` объявляет только прежние App tools, исключённые
+  из всех модельных каталогов. Историческая карточка привязана к точному
+  имени MCP. Сначала backend с ресурсом unified App и подписанный runtime,
+  затем shell. Проверяй открытие исторической карточки в том же чате.
   Real-client fixture проверяет nested metadata текущего хода и границу MCP App.
 
 - Trelio MCP – control plane; independently published host runtime – локальный
@@ -434,8 +440,8 @@ provider-tag workflow или внутренние release playbooks в этот 
   нужен только после фактического сбоя этой проверки, без требования локального
   проекта. Этот flow исправляет dispatch `PreToolUse` для direct Trelio MCP, но
   не включает Hooks, не меняет trust и не создаёт runtime proof.
-- В актуальном Codex обе регистрации используют
-  `omit_tools_from=["deferred"]` и доступны через Code Mode. Runtime проверяет
+- В актуальном Codex единый `trelio-runtime` использует
+  `omit_tools_from=["deferred"]` и доступен через Code Mode. Runtime проверяет
   наблюдение текущего хода и при прямом вызове, и через Code Mode. `ready`
   сервисов само по себе не подтверждает доступность схем. Тест на реальном Codex
   с синтетическими MCP/model проверяет оба способа вызова, метаданные хода

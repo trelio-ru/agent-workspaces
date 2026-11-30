@@ -1,6 +1,6 @@
 {
   "name": "trelio-agent-workspaces",
-  "version": "3.3.2",
+  "version": "3.3.3",
   "description": "Production integration for private Trelio meetings and regular work, guided setup diagnostics, working-folder onboarding, guarded project and private-skill management, scoped Agent Workspaces, Agent Secrets, live skill catalogs, declarative Remote MCP, and backend-managed signed runtimes.",
   "author": {
     "name": "Trelio"
@@ -36,7 +36,7 @@
         "./scripts/trelio-host-runtime-loader.mjs",
         "mcp",
         "--codex",
-        "remote"
+        "unified"
       ],
       "cwd": ".",
       "env_vars": [
@@ -57,13 +57,15 @@
     "trelio-runtime-local": {
       "command": "./scripts/launch-trelio-node",
       "omit_tools_from": [
-        "deferred"
+        "direct",
+        "deferred",
+        "code_mode"
       ],
       "args": [
         "./scripts/trelio-host-runtime-loader.mjs",
         "mcp",
         "--codex",
-        "local"
+        "app-compat"
       ],
       "cwd": ".",
       "env_vars": [

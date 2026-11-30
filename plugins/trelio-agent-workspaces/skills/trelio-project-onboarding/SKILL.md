@@ -16,7 +16,7 @@ description: Настройка Trelio Agent Workspaces в одной посто
 Git, instruction-файлов, `.gitignore`, managed blocks и CAS выполняет локальный
 runtime. Не воспроизводи эти проверки shell-командами и не собирай файлы вручную.
 
-В актуальном Codex (`trelio-runtime` и `trelio-runtime-local`) proof добавляет
+В актуальном Codex (`trelio-runtime`) proof добавляет
 рантайм. При `TRELIO_RUNTIME_OBSERVATION_REQUIRED`,
 `TRELIO_RUNTIME_ADMISSION_REJECTED` или совместимом
 `TRELIO_RUNTIME_HOOK_REQUIRED` сохрани код и `reason`, следуй live-диагностике.

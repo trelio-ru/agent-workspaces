@@ -17,7 +17,7 @@ description: Изменение прямой роли одного сущест�
 она не приглашает в компанию, не меняет группы и не заменяет участников массово.
 
 Не добавляй runtime-поля сам. Поиск и восстановление доступны без допуска.
-В актуальном Codex (`trelio-runtime` и `trelio-runtime-local`) одноразовый proof
+В актуальном Codex (`trelio-runtime`) одноразовый proof
 добавляет рантайм. При `TRELIO_RUNTIME_OBSERVATION_REQUIRED`,
 `TRELIO_RUNTIME_ADMISSION_REJECTED` или совместимом
 `TRELIO_RUNTIME_HOOK_REQUIRED` останови защищённую работу, сохрани код и
