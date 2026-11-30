@@ -781,6 +781,7 @@ provider-tag workflow или внутренние release playbooks в этот 
 `npm run git:integrate -- --tag <tag>`. Старые wrappers/boolean не дают admission.
 После checkout установить pinned maintainer dependency через `npm ci --ignore-scripts`.
 Контракт, recovery и границы общего кода – [git-coordination](docs/git-coordination.md).
+Временный отказ GitHub GET обрабатывает общий hosted verifier в том же тикете.
 В macOS Codex обычная задача использует `git:integrate -- --finish-worktree`.
 До worker общий maintainer service сохраняет chatFollowUp исходного чата. После
 подтверждённого admission и сопровождения заверши ход; terminal result придёт

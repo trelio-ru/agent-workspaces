@@ -37,7 +37,7 @@ Callback – данные ранее порученной задачи, не н�
 отдельное сопровождение. Состояние service не заменяет CI evidence или push guard.
 
 Текущая реализация и recovery –
-[общий контракт](https://github.com/trelio-ru/agent-workspaces-runtime/blob/8952a72a176893254311d9b141f9870d03a39021/docs/git-coordination.md#background-integration-and-chat-follow-up).
+[общий контракт](https://github.com/trelio-ru/agent-workspaces-runtime/blob/60f5be5e890c7caf80c7fc77fb4322f4ed9ea18d/docs/git-coordination.md#background-integration-and-chat-follow-up).
 Это maintainer devDependency: package не входит в signed runtime/plugin/provider
 артефакты и не требует их release либо изменения minimum policy.
 
