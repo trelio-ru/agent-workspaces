@@ -1,7 +1,8 @@
 # Trelio Agent Workspaces
 
-Официальный плагин Trelio для работы Codex, Claude и Cursor Desktop с управляемыми Agent
-Workspaces и актуальными навыками компании и проектов.
+Официальные клиентские компоненты Trelio для работы с папками и навыками компании.
+В Codex используйте [прямое подключение MCP](#установка-в-codex).
+Плагин обслуживает Claude, Cursor Desktop и прежние подключения Codex.
 
 Плагин подключает:
 
@@ -69,28 +70,23 @@ Trelio backend, MCP output, prompt, argv или environment. После успе
 worktree. Наличие проекта и значение `projectId` сами по себе не определяют
 готовность: агент проверит выбранную папку через local runtime.
 
-Добавьте официальный marketplace и явно установите плагин из него:
-
-```bash
-codex plugin marketplace add trelio-ru/agent-workspaces
-codex plugin add trelio-agent-workspaces@trelio-plugins
-```
+В компании Trelio откройте «Работа с агентом» и выберите «Подключить Codex».
+Ручная установка и перенос с прежнего подключения описаны в
+[инструкции прямого подключения MCP](https://github.com/trelio-ru/agent-workspaces-runtime/blob/main/docs/agent-workspace-runtime.md#codex-standalone-mcp).
 
 В обычном чате Codex вызовите `trelio_connect` и подтвердите подключение
 Trelio в браузере. После согласия агент проверит `get_agent_instructions`
 в этом же чате. Новый чат с той же выбранной папкой нужен только если
 текущий чат всё ещё использует прежнюю регистрацию.
 
-Модель и effort текущего хода проверяет локальный рантайм. Основной плагин
-использует новые MCP-регистрации, которые старый `PreToolUse` не перехватывает.
-Уже установленный `Trelio Agent Workspaces Hooks` остаётся для прежней версии
-и отката. Подробности – [контракт обновления](docs/plugin-setup-and-policies.md#codex-hook-component).
+Модель и effort текущего хода проверяет локальный рантайм. Установленный
+`Trelio Agent Workspaces Hooks` нужен прежним подключениям и откату.
+См. [контракт компонента](docs/plugin-setup-and-policies.md#codex-hook-component).
 
-Для настройки выберите предложенный плагином starter prompt – перепечатывать
-его вручную не нужно:
+Для настройки папки в уже подключённом Codex отправьте готовый запрос:
 
 ```text
-Настрой Trelio Agent Workspaces для текущей рабочей папки
+Подключи текущую рабочую папку к Trelio через настроенный MCP.
 ```
 
 Агент сначала подтвердит выбранную постоянную локальную папку и остановится без
@@ -235,6 +231,9 @@ Agent Run на месте, не запускает автоматические 
 отменять Run и не создавать новый.
 
 ## Обновление
+
+Прямой MCP получает подписанные обновления через загрузчик Trelio. Команды
+marketplace ниже относятся к Codex, который по-прежнему подключён через плагин.
 
 Marketplace без `--ref` отслеживает default branch официального репозитория.
 Обновить его можно командой:

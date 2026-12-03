@@ -15,6 +15,7 @@ test("Codex main disables conventional hooks while Claude retains its own defini
   const requirement = JSON.parse(await fs.readFile(path.join(ROOT, "plugins/trelio-agent-workspaces/codex-hook-component.json")));
   assert.deepEqual(component.requirement, requirement);
   const marketplace = JSON.parse(await fs.readFile(path.join(ROOT, ".agents/plugins/marketplace.json")));
+  assert.equal(marketplace.plugins.find(row => row.name === "trelio-agent-workspaces").policy.installation, "AVAILABLE");
   assert.deepEqual(marketplace.plugins.find(row => row.name === "trelio-agent-workspaces-hooks").source, {
     source: "git-subdir", url: "https://github.com/trelio-ru/agent-workspaces.git", path: "./plugin", ref: `hooks-v${requirement.version}`,
   });

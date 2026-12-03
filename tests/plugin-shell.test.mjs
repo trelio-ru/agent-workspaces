@@ -292,13 +292,16 @@ test("existing Codex companion does not match either new registration", async ()
 
 test("bundled skills reserve hook troubleshooting for the legacy route", async () => {
   const manifest = JSON.parse(await fs.readFile(path.join(pluginDirectory, ".codex-plugin/plugin.json"), "utf8"));
-  const entries = [
+  const recoveryEntries = [
     "trelio-diagnostics/SKILL.md",
+    "trelio-workspace-worker/references/setup-and-recovery.md",
+  ];
+  const entries = [
     "trelio-project-access/SKILL.md",
     "trelio-project-onboarding/SKILL.md",
     "trelio-skill-catalog/SKILL.md",
     "trelio-workspace-worker/SKILL.md",
-    "trelio-workspace-worker/references/setup-and-recovery.md",
+    ...recoveryEntries,
   ];
   // Codex reads this Markdown directly from the shell, before signed runtime
   // instructions can be loaded from MCP.
@@ -308,6 +311,13 @@ test("bundled skills reserve hook troubleshooting for the legacy route", async (
     assert.match(markdown, /`TRELIO_RUNTIME_ADMISSION_REJECTED`/u, entry);
     assert.match(markdown, /[Пп]режн(?:ий|ем)\s+маршрут/u, entry);
     assert.match(markdown, /`reason=missing`/u, entry);
+  }
+  // Recovery instructions are read even when the MCP server cannot start.
+  // Neither bundled entry can make marketplace installation the way back in.
+  for (const entry of recoveryEntries) {
+    const markdown = await fs.readFile(path.join(pluginDirectory, manifest.skills, entry), "utf8");
+    assert.match(markdown, /#codex-standalone-mcp/u, entry);
+    assert.doesNotMatch(markdown, /codex plugin (?:marketplace add|add) /u, entry);
   }
 });
 
