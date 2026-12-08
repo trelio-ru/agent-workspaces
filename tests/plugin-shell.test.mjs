@@ -371,6 +371,7 @@ test("Cursor native manifest isolates OAuth and suppresses incompatible hook dis
   assert.deepEqual(manifest.hooks, { hooks: {} });
   assert.equal(cursorMcp.mcpServers.trelio.auth.CLIENT_ID, "trelio_cursor_agent_workspaces_v1");
   assert.equal(cursorMcp.mcpServers.trelio.url, claudeMcp.mcpServers.trelio.url);
+  assert.equal(claudeMcp.mcpServers.trelio.url, "https://fippo.to/mcp");
   assert.equal(cursorMcp.mcpServers.trelio.auth.scopes, undefined);
   assert.equal(cursorMcp.mcpServers.trelio.auth.CLIENT_SECRET, undefined);
   assert.equal(codex.mcpServers["trelio-runtime"].oauth, undefined);
