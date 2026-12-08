@@ -1,7 +1,7 @@
 {
   "mcpServers": {
     "trelio": {
-      "url": "https://trelio.ru/mcp",
+      "url": "https://fippo.to/mcp",
       "auth": {
         "CLIENT_ID": "trelio_cursor_agent_workspaces_v1"
       }

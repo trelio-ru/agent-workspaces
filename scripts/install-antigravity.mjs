@@ -43,8 +43,8 @@ const copyTree = async (source, destination) => {
   } else throw new Error('Неподдерживаемый файл shell.');
 };
 
-export const buildAntigravityMcpConfig = (directory, nodePath) => ({ mcpServers: {
-  trelio: { serverUrl: 'https://trelio.ru/mcp', oauth: { clientId: 'trelio_antigravity_agent_workspaces_v1' } },
+export const buildAntigravityMcpConfig = (directory, nodePath, serverUrl = 'https://fippo.to/mcp') => ({ mcpServers: {
+  trelio: { serverUrl, oauth: { clientId: 'trelio_antigravity_agent_workspaces_v1' } },
   'trelio-remote-skills': { command: nodePath, args: [path.join(directory, 'scripts/trelio-host-runtime-loader.mjs'), 'mcp'], cwd: directory },
 } });
 
@@ -52,6 +52,7 @@ const installLocked = async (canonicalTarget, nodePath) => {
   const parent = path.dirname(canonicalTarget);
   const canonicalNode = await fs.realpath(nodePath);
   let previous = null;
+  let previousServerUrl;
   try {
     const metadata = await fs.lstat(canonicalTarget);
     if (!metadata.isDirectory() || metadata.isSymbolicLink()) throw new Error('Небезопасный каталог установки.');
@@ -62,6 +63,12 @@ const installLocked = async (canonicalTarget, nodePath) => {
       throw new Error('Установка изменена; сохраните изменения перед обновлением.');
     }
     previous = files;
+    // Keep an installed profile on its existing OAuth resource. The managed
+    // file passed the inventory check above. Fresh installs use Fippo.
+    const config = JSON.parse(await fs.readFile(path.join(canonicalTarget, 'mcp_config.json'), 'utf8'));
+    if (config.mcpServers?.trelio?.serverUrl === 'https://trelio.ru/mcp') {
+      previousServerUrl = 'https://trelio.ru/mcp';
+    }
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
     // An existing unmarked directory is never an empty/first installation.
@@ -77,7 +84,7 @@ const installLocked = async (canonicalTarget, nodePath) => {
     await copyTree(path.join(sourceRoot, 'scripts'), path.join(stage, 'scripts'));
     for (const skill of skills) await copyTree(path.join(sourceRoot, 'skills', skill), path.join(stage, 'skills', skill));
     await fs.writeFile(path.join(stage, 'PLUGIN_VERSION'), `${PLUGIN_VERSION}\n`);
-    await fs.writeFile(path.join(stage, 'mcp_config.json'), `${JSON.stringify(buildAntigravityMcpConfig(canonicalTarget, canonicalNode), null, 2)}\n`);
+    await fs.writeFile(path.join(stage, 'mcp_config.json'), `${JSON.stringify(buildAntigravityMcpConfig(canonicalTarget, canonicalNode, previousServerUrl), null, 2)}\n`);
     const files = await inventory(stage);
     await fs.writeFile(path.join(stage, markerName), `${JSON.stringify({ format: 'trelio-antigravity-shell/v1', pluginVersion: PLUGIN_VERSION, files }, null, 2)}\n`);
     // Recheck immediately before replacement: an edit during staging must not

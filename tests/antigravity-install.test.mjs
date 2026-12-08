@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import os from 'node:os';
 import test from 'node:test';
@@ -11,7 +12,7 @@ test('native Antigravity install materializes both servers without discovering f
   const destination = path.join(root, 'plugin with spaces');
   const result = await installAntigravity({ destination });
   const config = JSON.parse(await fs.readFile(path.join(result.directory, 'mcp_config.json'), 'utf8'));
-  assert.deepEqual(config.mcpServers.trelio, { serverUrl: 'https://trelio.ru/mcp', oauth: { clientId: 'trelio_antigravity_agent_workspaces_v1' } });
+  assert.deepEqual(config.mcpServers.trelio, { serverUrl: 'https://fippo.to/mcp', oauth: { clientId: 'trelio_antigravity_agent_workspaces_v1' } });
   const local = config.mcpServers['trelio-remote-skills'];
   assert.equal(local.command, await fs.realpath(process.execPath));
   assert.deepEqual(local.args, [path.join(result.directory, 'scripts/trelio-host-runtime-loader.mjs'), 'mcp']);
@@ -25,6 +26,29 @@ test('native Antigravity install materializes both servers without discovering f
   await fs.appendFile(path.join(destination, 'mcp_config.json'), 'human edit');
   await assert.rejects(installAntigravity({ destination }), /изменена/);
   assert.match(await fs.readFile(path.join(destination, 'mcp_config.json'), 'utf8'), /human edit$/);
+});
+
+test('upgrading a managed Antigravity setup keeps its legacy OAuth resource', async (t) => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'trelio-antigravity-upgrade-'));
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const destination = path.join(root, 'plugin');
+  await installAntigravity({ destination });
+
+  // Recreate the previous managed install, including the inventory hash.
+  // An ordinary human edit without that hash remains protected by the test above.
+  const configPath = path.join(destination, 'mcp_config.json');
+  const config = JSON.parse(await fs.readFile(configPath, 'utf8'));
+  config.mcpServers.trelio.serverUrl = 'https://trelio.ru/mcp';
+  const previousBytes = Buffer.from(`${JSON.stringify(config, null, 2)}\n`);
+  await fs.writeFile(configPath, previousBytes);
+  const markerPath = path.join(destination, '.trelio-antigravity-install.json');
+  const marker = JSON.parse(await fs.readFile(markerPath, 'utf8'));
+  marker.files.find(entry => entry.path === 'mcp_config.json').sha256 = createHash('sha256').update(previousBytes).digest('hex');
+  await fs.writeFile(markerPath, JSON.stringify(marker));
+
+  await installAntigravity({ destination });
+  const upgraded = JSON.parse(await fs.readFile(configPath, 'utf8'));
+  assert.equal(upgraded.mcpServers.trelio.serverUrl, 'https://trelio.ru/mcp');
 });
 
 test('unmanaged directories and symlink destinations are preserved', async (t) => {

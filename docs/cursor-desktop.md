@@ -7,7 +7,7 @@ Codex и Claude продолжают читать свои прежние manife
 
 ## OAuth и политика
 
-Remote `trelio` подключается к `https://trelio.ru/mcp` с
+Новый Remote `trelio` подключается к `https://fippo.to/mcp` с
 `auth.CLIENT_ID=trelio_cursor_agent_workspaces_v1`. Scopes не закреплены в
 manifest: Cursor берёт их из текущей server metadata. Backend должен поддерживать
 эту регистрацию до выпуска Cursor plugin. На старом backend первый вход
