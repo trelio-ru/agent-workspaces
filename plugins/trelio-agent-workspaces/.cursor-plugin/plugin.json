@@ -1,8 +1,8 @@
 {
   "name": "trelio-agent-workspaces",
   "version": "3.3.2",
-  "description": "Trelio MCP, scoped Agent Workspaces, Agent Secrets and signed skills for Cursor Desktop with company allow/deny policy.",
-  "author": { "name": "Trelio" },
+  "description": "Fippo MCP, scoped Agent Workspaces, Agent Secrets and signed skills for Cursor Desktop with company allow/deny policy.",
+  "author": { "name": "Fippo" },
   "repository": "https://github.com/trelio-ru/agent-workspaces",
   "logo": "./assets/trelio-logo.svg",
   "skills": [

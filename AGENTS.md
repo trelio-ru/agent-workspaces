@@ -3,7 +3,7 @@
 ## Назначение репозитория
 
 Этот публичный репозиторий – единственный канонический источник устанавливаемого
-клиентского плагина `Trelio Agent Workspaces` для Codex, Claude, Cursor Desktop и Antigravity. Generic Trelio
+клиентского плагина `Fippo Agent Workspaces` для Codex, Claude, Cursor Desktop и Antigravity. Generic Trelio
 host runtime независимо развивается в
 [`trelio-ru/agent-workspaces-runtime`](https://github.com/trelio-ru/agent-workspaces-runtime).
 
@@ -57,6 +57,9 @@ provider-tag workflow или внутренние release playbooks в этот 
   синхронизируются с server/runtime без изменения ABI и minimum versions.
   Test обязан сохранять legacy fallback только для ответа без обоих блоков.
   Это не разрешает другие model-guidance правки plugin по умолчанию.
+- Отображаемые названия Fippo задаются в нативных манифестах и витринах.
+  При смене бренда сохраняй slug плагина и витрин, MCP namespaces, названия
+  hook-компонентов и закреплённые версии. Подписанный runtime эти метаданные не меняет.
 - Bundled skills читаются непосредственно из shell до первого MCP-вызова.
   При диагностике они отделяют текущий Codex MCP от клиентов с хуками:
   советы по Hooks только для подтверждённого legacy-маршрута. Сохраняй

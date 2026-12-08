@@ -1,11 +1,11 @@
-# Trelio Agent Workspaces
+# Fippo Agent Workspaces
 
-Официальный плагин Trelio для Claude, Cursor Desktop и прежних подключений Codex.
+Официальный плагин Fippo для Claude, Cursor Desktop и прежних подключений Codex.
 В Codex используйте [прямое подключение MCP](#установка-в-codex).
 
 Плагин подключает:
 
-- Trelio MCP с личной OAuth 2.1-авторизацией;
+- MCP Fippo с личной OAuth 2.1-авторизацией;
 - отдельную value-free диагностику plugin, hooks, MCP/OAuth, Node.js, Git,
   pairing и runtime sessions;
 - одна папка задачи и именованные папки с ACL,

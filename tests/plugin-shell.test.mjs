@@ -346,6 +346,10 @@ test("plugin manifests and stable shell keep one version", async () => {
     fs.readFile(path.join(pluginDirectory, ".cursor-plugin", "plugin.json"), "utf8"),
   ]).then((sources) => sources.map(JSON.parse));
 
+  assert.equal(codexManifest.interface.displayName, "Fippo Agent Workspaces");
+  for (const manifest of [codexManifest, claudeManifest, cursorManifest]) {
+    assert.equal(manifest.name, "trelio-agent-workspaces");
+  }
   assert.equal(codexManifest.version, PLUGIN_VERSION);
   assert.equal(claudeManifest.version, PLUGIN_VERSION);
   assert.equal(cursorManifest.version, PLUGIN_VERSION);

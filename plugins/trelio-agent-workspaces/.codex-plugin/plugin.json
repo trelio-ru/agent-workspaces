@@ -1,19 +1,19 @@
 {
   "name": "trelio-agent-workspaces",
   "version": "3.3.2",
-  "description": "Production integration for private Trelio meetings and regular work, guided setup diagnostics, working-folder onboarding, guarded project and private-skill management, scoped Agent Workspaces, Agent Secrets, live skill catalogs, declarative Remote MCP, and backend-managed signed runtimes.",
+  "description": "Production integration for private Fippo meetings and regular work, guided setup diagnostics, working-folder onboarding, guarded project and private-skill management, scoped Agent Workspaces, Agent Secrets, live skill catalogs, declarative Remote MCP, and backend-managed signed runtimes.",
   "author": {
-    "name": "Trelio"
+    "name": "Fippo"
   },
   "skills": "./skills/",
   "hooks": {
     "hooks": {}
   },
   "interface": {
-    "displayName": "Trelio Agent Workspaces",
+    "displayName": "Fippo Agent Workspaces",
     "shortDescription": "Работайте со связанным контекстом безопасно.",
-    "longDescription": "Проверяет установку Trelio и состояние hooks, Node.js, Git, MCP и локального bridge без вывода секретов; помогает настроить Trelio в текущей рабочей папке Codex или Claude Code, подключает Trelio MCP, сохраняет private-встречи, безопасно управляет регулярными работами, доступом к проектам, приватными навыками компаний, поиском задач и рабочими пространствами, закреплённым контекстом, одноразовой защищённой выдачей Agent Secrets и актуальными backend-managed навыками через декларативный Remote MCP и независимо выпускаемые signed runtimes.",
-    "developerName": "Trelio",
+    "longDescription": "Проверяет установку Fippo и состояние hooks, Node.js, Git, MCP и локального bridge без вывода секретов; помогает настроить Fippo в текущей рабочей папке Codex или Claude Code, подключает Fippo MCP, сохраняет private-встречи, безопасно управляет регулярными работами, доступом к проектам, приватными навыками компаний, поиском задач и рабочими пространствами, закреплённым контекстом, одноразовой защищённой выдачей Agent Secrets и актуальными backend-managed навыками через декларативный Remote MCP и независимо выпускаемые signed runtimes.",
+    "developerName": "Fippo",
     "category": "Productivity",
     "capabilities": [],
     "brandColor": "#1F8FFF",
@@ -21,9 +21,9 @@
     "logo": "./assets/trelio-logo.svg",
     "logoDark": "./assets/trelio-logo-dark.svg",
     "defaultPrompt": [
-      "Настрой Trelio Agent Workspaces для текущей рабочей папки.",
-      "Проверь установку Trelio Agent Workspaces и объясни, что мешает работе.",
-      "Возьми доступную задачу Trelio, выполни её, содержательно сообщи результат и сохрани материалы в рабочем пространстве."
+      "Настрой Fippo Agent Workspaces для текущей рабочей папки.",
+      "Проверь установку Fippo Agent Workspaces и объясни, что мешает работе.",
+      "Возьми доступную задачу Fippo, выполни её, содержательно сообщи результат и сохрани материалы в рабочем пространстве."
     ]
   },
   "mcpServers": {

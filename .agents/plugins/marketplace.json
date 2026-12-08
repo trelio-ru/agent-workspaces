@@ -1,7 +1,7 @@
 {
   "name": "trelio-plugins",
   "interface": {
-    "displayName": "Trelio"
+    "displayName": "Fippo"
   },
   "plugins": [
     {
