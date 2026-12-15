@@ -322,3 +322,11 @@ issues и pull requests. Об уязвимостях сообщайте по п�
 - [История релизов](https://github.com/trelio-ru/agent-workspaces/releases)
 
 Подключение Google Antigravity: [native установка и границы проверки](docs/antigravity.md).
+
+### New Fippo registrations
+
+Run `node scripts/prepare-fippo.mjs` from the official pinned checkout for a new
+local marketplace. Claude takes the returned `marketplace` directory and Cursor
+takes the `plugin` directory. Codex can use the unified Fippo server in this
+catalog or its direct installer. Keep an existing installation in place.
+Antigravity uses `node scripts/install-antigravity.mjs` directly.

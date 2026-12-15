@@ -10,6 +10,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { createHash, randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { prepareFippoPlugin } from './prepare-fippo.mjs';
 import { PLUGIN_VERSION } from '../plugins/trelio-agent-workspaces/scripts/trelio-host-runtime-shell.mjs';
 
 const sourceRoot = fileURLToPath(new URL('../plugins/trelio-agent-workspaces/', import.meta.url));
@@ -48,7 +49,12 @@ export const buildAntigravityMcpConfig = (directory, nodePath, serverUrl = 'http
   'trelio-remote-skills': { command: nodePath, args: [path.join(directory, 'scripts/trelio-host-runtime-loader.mjs'), 'mcp'], cwd: directory },
 } });
 
-const installLocked = async (canonicalTarget, nodePath) => {
+const freshRegistration = (directory, nodePath) => ({ mcpServers: {
+  fippo: { serverUrl: 'https://fippo.to/mcp', oauth: { clientId: 'fippo_antigravity_agent_workspaces_v1' } },
+  'fippo-remote-skills': { command: nodePath, args: [path.join(directory, 'scripts/fippo-host-runtime-loader.mjs'), 'mcp'], cwd: directory },
+} });
+
+const installLocked = async (canonicalTarget, nodePath, fippo) => {
   const parent = path.dirname(canonicalTarget);
   const canonicalNode = await fs.realpath(nodePath);
   let previous = null;
@@ -66,6 +72,9 @@ const installLocked = async (canonicalTarget, nodePath) => {
     // Keep an installed profile on its existing OAuth resource. The managed
     // file passed the inventory check above. Fresh installs use Fippo.
     const config = JSON.parse(await fs.readFile(path.join(canonicalTarget, 'mcp_config.json'), 'utf8'));
+    // Existing server IDs own their OAuth grants, even when they already
+    // point at the new domain. A reinstall keeps the exact registration.
+    fippo = Boolean(config.mcpServers?.fippo);
     if (config.mcpServers?.trelio?.serverUrl === 'https://trelio.ru/mcp') {
       previousServerUrl = 'https://trelio.ru/mcp';
     }
@@ -80,11 +89,14 @@ const installLocked = async (canonicalTarget, nodePath) => {
   let moved = false;
   await fs.mkdir(stage);
   try {
-    await copyTree(path.join(sourceRoot, '.antigravity-plugin/plugin.json'), path.join(stage, 'plugin.json'));
-    await copyTree(path.join(sourceRoot, 'scripts'), path.join(stage, 'scripts'));
-    for (const skill of skills) await copyTree(path.join(sourceRoot, 'skills', skill), path.join(stage, 'skills', skill));
+    if (fippo) await prepareFippoPlugin(stage, skills);
+    else {
+      await copyTree(path.join(sourceRoot, '.antigravity-plugin/plugin.json'), path.join(stage, 'plugin.json'));
+      await copyTree(path.join(sourceRoot, 'scripts'), path.join(stage, 'scripts'));
+      for (const skill of skills) await copyTree(path.join(sourceRoot, 'skills', skill), path.join(stage, 'skills', skill));
+    }
     await fs.writeFile(path.join(stage, 'PLUGIN_VERSION'), `${PLUGIN_VERSION}\n`);
-    await fs.writeFile(path.join(stage, 'mcp_config.json'), `${JSON.stringify(buildAntigravityMcpConfig(canonicalTarget, canonicalNode, previousServerUrl), null, 2)}\n`);
+    await fs.writeFile(path.join(stage, 'mcp_config.json'), `${JSON.stringify(fippo ? freshRegistration(canonicalTarget, canonicalNode) : buildAntigravityMcpConfig(canonicalTarget, canonicalNode, previousServerUrl), null, 2)}\n`);
     const files = await inventory(stage);
     await fs.writeFile(path.join(stage, markerName), `${JSON.stringify({ format: 'trelio-antigravity-shell/v1', pluginVersion: PLUGIN_VERSION, files }, null, 2)}\n`);
     // Recheck immediately before replacement: an edit during staging must not
@@ -111,10 +123,19 @@ const installLocked = async (canonicalTarget, nodePath) => {
 };
 
 export const installAntigravity = async ({
-  destination = path.join(os.homedir(), '.gemini/config/plugins/trelio-agent-workspaces'),
+  destination, fippo = true,
   nodePath = process.execPath,
 } = {}) => {
   if (Number(process.versions.node.split('.')[0]) < 22) throw new Error('Для установки требуется Node.js 22+.');
+  if (!destination) {
+    const parent = path.join(os.homedir(), '.gemini/config/plugins');
+    const old = path.join(parent, 'trelio-agent-workspaces');
+    try { await fs.lstat(old); destination = old; }
+    catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      destination = path.join(parent, 'fippo-agent-workspaces');
+    }
+  }
   const target = path.resolve(destination);
   await fs.mkdir(path.dirname(target), { recursive: true });
   // Lock the canonical parent/name before inspecting or staging. Two installers
@@ -125,7 +146,7 @@ export const installAntigravity = async ({
   const lock = path.join(path.dirname(canonicalTarget), `.${path.basename(target)}.trelio-install-lock`);
   try { await fs.mkdir(lock, { mode: 0o700 }); }
   catch (error) { if (error.code === 'EEXIST') throw new Error('Установка уже выполняется или остался lock прерванного установщика.'); throw error; }
-  try { return await installLocked(canonicalTarget, nodePath); }
+  try { return await installLocked(canonicalTarget, nodePath, fippo); }
   finally { await fs.rmdir(lock); }
 };
 

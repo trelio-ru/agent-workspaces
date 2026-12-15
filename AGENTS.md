@@ -810,3 +810,10 @@ callback не даёт нового push/release authority. Один чат мо
 несколько clone/ticket независимо. Model heartbeat не создаётся. Без native
 context автоматического возврата нет; release/explicit --wait синхронны.
 Git fixtures, проверяющие завершённый transport, используют явный `--wait`.
+
+## Отдельный каталог Fippo
+
+Клиент читает имена сервера и matcher до запуска подписанного кода.
+Для новых регистраций их вместе с публичными именами навыков собирает
+`scripts/prepare-fippo.mjs`. Сохранённый каталог и закреплённый компонент
+hooks остаются неизменными. Проверяй оба варианта в `npm run test:plugin-shell`.
