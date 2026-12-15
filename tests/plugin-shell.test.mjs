@@ -37,6 +37,26 @@ test("unified discovery bootstrap avoids a second catalog call and retains old-s
   assert.match(catalog, /`unavailable`\/ошибка не означают\s+отсутствия навыка/u);
 });
 
+const publicCli = fileURLToPath(new URL("../fippo.mjs", import.meta.url));
+
+test("clean installation shows Fippo before a runtime or server is available", async () => {
+  // A signed runtime cannot change an earlier loader failure or a skill
+  // description that the client reads directly from its plugin directory.
+  const failed = await runLoader(["invalid-mode"], process.env, { scriptPath: publicCli });
+  assert.equal(failed.code, 1);
+  assert.match(failed.stderr, /^Fippo host runtime loader failed: Fippo /u);
+  const skills = path.join(pluginDirectory, "skills");
+  for (const dir of await fs.readdir(skills, { withFileTypes: true })) {
+    if (!dir.isDirectory()) continue;
+    for (const file of ["SKILL.md", "agents/openai.yaml"]) {
+      const copy = await fs.readFile(path.join(skills, dir.name, file), "utf8");
+      // The exact name of the independently trusted legacy component is
+      // required when helping an existing user locate it in the client.
+      assert.doesNotMatch(copy.replaceAll("Trelio Agent Workspaces Hooks", ""), /\bTrelio\b|Трелио/u);
+    }
+  }
+});
+
 const buildSyntheticHostRuntimePackage = ({ runtimeVersion, source }) => {
   const sourceBytes = Buffer.from(source, "utf8");
 
@@ -157,7 +177,7 @@ test("hook bootstrap failure blocks the protected call", async () => {
     // not as a generic loader error that allows an unsigned MCP request.
     assert.equal(result.code, 2);
     assert.equal(result.stdout, "");
-    assert.match(result.stderr, /Trelio host runtime loader failed:/u);
+    assert.match(result.stderr, /Fippo host runtime loader failed:/u);
   } finally {
     await new Promise((resolve, reject) => server.close((error) => (
       error ? reject(error) : resolve()
@@ -184,7 +204,7 @@ test("loader runs through a plugin directory alias instead of silently succeedin
     const scriptPath = path.join(alias, "scripts/trelio-host-runtime-loader.mjs");
     const result = await runLoader(["hook"], environment, { scriptPath, timeout: 5_000 });
     assert.equal(result.code, 2, "The real loader must report a blocking bootstrap failure");
-    assert.match(result.stderr, /Trelio host runtime loader failed:/u);
+    assert.match(result.stderr, /Fippo host runtime loader failed:/u);
     const invalidMode = await runLoader(["invalid-mode"], environment, { scriptPath, timeout: 5_000 });
     assert.equal(invalidMode.code, 1);
     assert.match(invalidMode.stderr, /bridge, hook или mcp/u);
@@ -519,7 +539,7 @@ test("bundled worker delegates native domain workflows to current MCP contracts"
   const worker = await fs.readFile(path.join(workerDirectory, "SKILL.md"), "utf8");
   const references = await fs.readdir(path.join(workerDirectory, "references"));
 
-  assert.match(worker, /следуй актуальным `description` и input schema Trelio\s+MCP/u);
+  assert.match(worker, /следуй актуальным `description` и input schema Fippo\s+MCP/u);
   assert.match(worker, /plugin не дублирует методы, поля и подтверждения/u);
   assert.equal(references.includes("regular-work.md"), false);
 });
@@ -679,7 +699,7 @@ test("host runtime updater verifies, materializes and selects a signed package",
       `${JSON.stringify({ runtimeVersion, packageSha256, files: [] })}\n`,
     );
 
-    const update = await runLoader(["__update"], environment);
+    const update = await runLoader(["__update"], environment, { scriptPath: publicCli });
     assert.equal(update.code, 0, update.stderr);
     assert.equal(packageRequests, 4);
     await assert.rejects(fs.access(path.join(corruptRuntimeDirectory, "stale-partial-file")));
@@ -942,10 +962,11 @@ test("fallback rechecks cached executable integrity after foreground update fail
       await fs.writeFile(entrypoint, 'process.stdout.write("UNVERIFIED_CODE_EXECUTED");');
     };
     fixture.behavior.metadataStatus = 503;
-    const invocation = await runLoader(["mcp"], {
-      ...fixture.environment,
-      TRELIO_MCP_LAUNCH_TIME: `unix:${Math.floor((Date.now() - 19_000) / 1000)}`,
-    }, { timeout: 6_000 });
+    // Tampering happens in the metadata handler. With a backdated, whole-second
+    // launcher stamp the HTTP budget could expire before the first request,
+    // leaving a valid fallback and never exercising the assertion below.
+    const invocation = await runLoader(["mcp"], fixture.environment, { timeout: 6_000 });
+    assert.ok(fixture.requests.metadata > 1, "the failed update must reach the fixture after bootstrap");
     assert.equal(invocation.code, 1, `${invocation.signal}: ${invocation.stderr}`);
     assert.equal(invocation.stdout, "", "a prior verified object never authorizes changed bytes");
   } finally {
@@ -1047,7 +1068,7 @@ test("MCP startup shares one deadline across lock wait, retries and first bootst
         const invocation = await runLoader(["mcp"], fixture.environment, { timeout: 28_000 });
         assert.equal(invocation.code, 1, `${invocation.signal}: ${invocation.stderr}`);
         assert.equal(invocation.stdout, "");
-        const diagnostic = JSON.parse(invocation.stderr.trim().replace(/^Trelio host runtime loader failed: /u, ""));
+        const diagnostic = JSON.parse(invocation.stderr.trim().replace(/^Fippo host runtime loader failed: /u, ""));
         assert.deepEqual(diagnostic, {
           code: "TRELIO_HOST_RUNTIME_UPDATE_FAILED",
           operation: "host_runtime_update",

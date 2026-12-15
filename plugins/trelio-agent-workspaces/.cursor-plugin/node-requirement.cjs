@@ -7,6 +7,6 @@
 // Node 22 prerequisite that Codex/Claude enforce in their unchanged launchers.
 const nodeMajor = Number(process.versions.node.split(".")[0]);
 if (!Number.isInteger(nodeMajor) || nodeMajor < 22) {
-  process.stderr.write("Trelio Cursor Desktop requires Node.js 22 or newer on PATH.\n");
+  process.stderr.write("Fippo Cursor Desktop requires Node.js 22 or newer on PATH.\n");
   process.exit(127);
 }

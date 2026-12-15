@@ -1,6 +1,6 @@
 # Google Antigravity
 
-Trelio подключается через native plugin с remote MCP `trelio` и local MCP
+Fippo подключается через native plugin с remote MCP `trelio` и local MCP
 `trelio-remote-skills`. Общий подписанный host runtime работает локально; новая
 установка не содержит его копию и получает проверенный package через прежний loader.
 

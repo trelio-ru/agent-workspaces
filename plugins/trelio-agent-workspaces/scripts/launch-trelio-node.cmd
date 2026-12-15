@@ -12,7 +12,7 @@ set "TRELIO_HOOK_MODE="
 if /I "%~2"=="hook" set "TRELIO_HOOK_MODE=1"
 
 if "%~1"=="" (
-  echo Trelio could not start: missing bundled JavaScript entrypoint. 1>&2
+  echo Fippo could not start: missing bundled JavaScript entrypoint. 1>&2
   if defined TRELIO_HOOK_MODE exit /b 2
   exit /b 64
 )
@@ -54,7 +54,7 @@ if defined SystemRoot (
 for /f "delims=" %%I in ('where node 2^>nul') do if not defined TRELIO_NODE_PATH call :consider_node "%%~fI"
 if defined TRELIO_NODE_PATH goto launch
 
-echo Trelio could not find Node.js 22 or newer. Update Codex or install Node.js 22+. 1>&2
+echo Fippo could not find Node.js 22 or newer. Update Codex or install Node.js 22+. 1>&2
 if defined TRELIO_HOOK_MODE exit /b 2
 exit /b 127
 

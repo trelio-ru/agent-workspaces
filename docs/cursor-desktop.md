@@ -13,7 +13,7 @@ manifest: Cursor берёт их из текущей server metadata. Backend д
 эту регистрацию до выпуска Cursor plugin. На старом backend первый вход
 завершается `invalid_client`; менять общий клиент или обходить gate нельзя.
 
-OAuth требует fresh Trelio login, явного согласия и PKCE S256; разрешены два
+OAuth требует fresh Fippo login, явного согласия и PKCE S256; разрешены два
 exact callback: `http://localhost:8787/callback` и
 `https://www.cursor.com/agents/mcp/oauth/callback`. Cursor выбирает адрес своего
 OAuth flow; backend должен поддерживать оба под тем же client ID. Переустановка
@@ -63,7 +63,7 @@ remote server параллельно из общего Codex/Claude config.
 После установки авторизуйте `trelio` штатной кнопкой Cursor, выберите exact
 компанию и проверьте protected read. Затем проверьте bridge pairing, чтение
 accepted Workspace и один Run. MCP Apps нужно проверить в фактической версии
-Cursor; наличие поддержки в документации не подтверждает конкретную Trelio card.
+Cursor; наличие поддержки в документации не подтверждает конкретную Fippo card.
 
 Структура manifest, callback, PKCE, fresh consent, scopes, company deny, paired
 HTTP и encrypted proposal paths проверяются автоматическими regressions. Live

@@ -1,4 +1,4 @@
 interface:
-  display_name: "Настройка Trelio в папке"
-  short_description: "Настраивает Trelio в текущей рабочей папке"
-  default_prompt: "Используй $trelio-project-onboarding, чтобы настроить Trelio Agent Workspaces для текущей рабочей папки."
+  display_name: "Настройка Fippo в папке"
+  short_description: "Настраивает Fippo в текущей рабочей папке"
+  default_prompt: "Используй $trelio-project-onboarding, чтобы настроить Fippo Agent Workspaces для текущей рабочей папки."

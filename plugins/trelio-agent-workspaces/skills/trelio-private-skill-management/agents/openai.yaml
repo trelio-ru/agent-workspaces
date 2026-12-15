@@ -1,4 +1,4 @@
 interface:
-  display_name: "Приватные навыки Trelio"
+  display_name: "Приватные навыки Fippo"
   short_description: "Создаёт и публикует приватные навыки через plan/apply."
-  default_prompt: "Используй $trelio-private-skill-management, чтобы подготовить приватный навык компании Trelio и опубликовать его только после отдельного подтверждения exact planHash."
+  default_prompt: "Используй $trelio-private-skill-management, чтобы подготовить приватный навык компании Fippo и опубликовать его только после отдельного подтверждения exact planHash."

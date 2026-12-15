@@ -13,7 +13,7 @@ if [ "$hook_mode" = mcp ]; then
 fi
 
 if [ "$#" -lt 1 ]; then
-  printf '%s\n' 'Trelio could not start: missing bundled JavaScript entrypoint.' >&2
+  printf '%s\n' 'Fippo could not start: missing bundled JavaScript entrypoint.' >&2
   if [ "$hook_mode" = hook ]; then exit 2; fi
   exit 64
 fi
@@ -100,6 +100,6 @@ if node_path=$(command -v node 2>/dev/null); then
   fi
 fi
 
-printf '%s\n' 'Trelio could not find Node.js 22 or newer. Update Codex or install Node.js 22+.' >&2
+printf '%s\n' 'Fippo could not find Node.js 22 or newer. Update Codex or install Node.js 22+.' >&2
 if [ "$hook_mode" = hook ]; then exit 2; fi
 exit 127

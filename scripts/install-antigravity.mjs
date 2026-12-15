@@ -72,7 +72,7 @@ const installLocked = async (canonicalTarget, nodePath) => {
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
     // An existing unmarked directory is never an empty/first installation.
-    try { await fs.lstat(canonicalTarget); throw new Error('Существующая установка не управляется Trelio.'); }
+    try { await fs.lstat(canonicalTarget); throw new Error('Существующая установка не управляется Fippo.'); }
     catch (probe) { if (probe.code !== 'ENOENT') throw probe; }
   }
   const stage = path.join(parent, `.trelio-antigravity-stage-${randomUUID()}`);
@@ -133,5 +133,5 @@ if (process.argv[1] && await fs.realpath(process.argv[1]) === fileURLToPath(impo
   const args = process.argv.slice(2);
   if (args.length && (args.length !== 2 || args[0] !== '--destination')) throw new Error('Используйте --destination <каталог> либо запуск без аргументов.');
   const result = await installAntigravity(args.length ? { destination: args[1] } : {});
-  process.stdout.write(`Trelio ${result.pluginVersion} установлен: ${result.directory}\nПерезагрузите Antigravity и завершите native OAuth в Customizations.\n`);
+  process.stdout.write(`Fippo ${result.pluginVersion} установлен: ${result.directory}\nПерезагрузите Antigravity и завершите native OAuth в Customizations.\n`);
 }

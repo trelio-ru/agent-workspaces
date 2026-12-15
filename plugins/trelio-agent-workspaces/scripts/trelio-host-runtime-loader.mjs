@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * Stable Trelio plugin shell.
+ * Stable Fippo plugin shell.
  *
  * Loader never mutates Codex plugin cache. It selects an already verified
  * content-addressed runtime outside that cache and checks for a newer signed
@@ -70,7 +70,7 @@ const ensurePrivateDirectory = async (directoryPath) => {
   const metadata = await fs.lstat(directoryPath);
 
   if (!metadata.isDirectory() || metadata.isSymbolicLink()) {
-    throw new Error("Trelio host runtime cache имеет небезопасный тип.");
+    throw new Error("Fippo host runtime cache имеет небезопасный тип.");
   }
   if (process.platform !== "win32") {
     await fs.chmod(directoryPath, 0o700);
@@ -134,7 +134,7 @@ const hasConcurrentRuntimeCheck = async ({ origin, requestedAt, startupBudget })
 const normalizeOrigin = (rawOrigin) => {
   const url = new URL(rawOrigin || DEFAULT_ORIGIN);
   if (url.protocol !== "https:" && !(url.protocol === "http:" && ["127.0.0.1", "localhost", "::1"].includes(url.hostname))) {
-    throw new Error("Trelio host runtime origin должен использовать HTTPS.");
+    throw new Error("Fippo host runtime origin должен использовать HTTPS.");
   }
   url.pathname = "/";
   url.search = "";
@@ -162,7 +162,7 @@ export const normalizeHostRuntimeDescriptor = (payload, origin) => {
     || packageUrl.origin !== origin
     || packageUrl.protocol !== new URL(origin).protocol
   ) {
-    throw new Error("Trelio вернул некорректное описание host runtime.");
+    throw new Error("Fippo вернул некорректное описание host runtime.");
   }
 
   return {
@@ -184,7 +184,7 @@ export const verifyHostRuntimeSignature = (packageBytes, descriptor) => {
     || signature.byteLength !== 64
     || !crypto.verify(null, packageBytes, publicKey, signature)
   ) {
-    throw new Error("Trelio host runtime не прошёл Ed25519 signature verification.");
+    throw new Error("Fippo host runtime не прошёл Ed25519 signature verification.");
   }
 };
 
@@ -272,7 +272,7 @@ const removeInvalidRuntimeTarget = async (targetDirectory) => {
   });
   if (!metadata) return;
   if (metadata.isSymbolicLink()) {
-    throw new Error("Повреждённый Trelio host runtime cache имеет небезопасный тип.");
+    throw new Error("Повреждённый Fippo host runtime cache имеет небезопасный тип.");
   }
 
   // materializeRuntime is called only while the updater lock is held. The
@@ -354,7 +354,7 @@ const materializeRuntime = async (descriptor, packageBytes, startupBudget) => {
     packageSha256: descriptor.packageSha256,
   });
   const verified = await readVerifiedRuntime(descriptor, startupBudget);
-  if (!verified) throw new Error("Trelio host runtime не прошёл проверку после materialization.");
+  if (!verified) throw new Error("Fippo host runtime не прошёл проверку после materialization.");
   return verified;
 };
 
@@ -382,7 +382,7 @@ const acquireUpdateLock = async ({ waitForExisting = false, requestPolicy, hasPe
         };
         throw Object.assign(new Error(JSON.stringify(diagnostic)), { diagnostic });
       }
-      throw new Error("Trelio host runtime update lock не освободился вовремя.");
+      throw new Error("Fippo host runtime update lock не освободился вовремя.");
     }
     if (await hasPeerResult?.()) return false;
     try {
@@ -533,7 +533,7 @@ export const runHostRuntimeLoader = async ({
     return 0;
   }
   if (!new Set(["bridge", "hook", "mcp"]).has(mode)) {
-    throw new Error("Trelio host runtime loader ожидает mode bridge, hook или mcp.");
+    throw new Error("Fippo host runtime loader ожидает mode bridge, hook или mcp.");
   }
 
   // Отсчитываем от launcher/начала Node, а не от входа в эту функцию ПОСЛЕ
@@ -592,7 +592,7 @@ export const runHostRuntimeLoader = async ({
   }
   if (!selected) {
     throw new Error(
-      "HOST_RUNTIME_UNAVAILABLE: подписанный Trelio host runtime ещё не опубликован или недоступен.",
+      "HOST_RUNTIME_UNAVAILABLE: подписанный Fippo host runtime ещё не опубликован или недоступен.",
     );
   }
   // Run the selected content-addressed tree. Background maintenance runs
@@ -650,9 +650,12 @@ const isLoaderEntrypoint = () => {
   }
 };
 
-if (isLoaderEntrypoint()) {
+// The public entry point and installed shells must share the same verification,
+// forwarding and hook exit semantics. Installed updaters parse the historical
+// stderr prefix as part of the structured __update diagnostic protocol.
+export const runLoaderCli = (label = "Fippo") => {
   const isHookInvocation = process.argv[2] === "hook";
-  runHostRuntimeLoader()
+  return runHostRuntimeLoader()
     .then((exitCode) => {
       // Codex blocks a PreToolUse call only for exit 2. If package selection or
       // the child hook fails with another code, forwarding it would let the MCP
@@ -660,7 +663,11 @@ if (isLoaderEntrypoint()) {
       process.exitCode = isHookInvocation && exitCode !== 0 ? 2 : exitCode;
     })
     .catch((error) => {
-      process.stderr.write(`Trelio host runtime loader failed: ${error instanceof Error ? error.message : String(error)}\n`);
+      process.stderr.write(`${label} host runtime loader failed: ${error instanceof Error ? error.message : String(error)}\n`);
       process.exitCode = isHookInvocation ? 2 : 1;
     });
+};
+
+if (isLoaderEntrypoint()) {
+  await runLoaderCli(process.argv[2] === "__update" ? "Trelio" : "Fippo");
 }

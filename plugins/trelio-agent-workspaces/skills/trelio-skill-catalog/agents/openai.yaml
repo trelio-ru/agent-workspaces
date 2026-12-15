@@ -1,4 +1,4 @@
 interface:
-  display_name: "Каталог навыков Trelio"
-  short_description: "Проверяет навыки Trelio до сторонних интеграций."
-  default_prompt: "Используй $trelio-skill-catalog, чтобы перед подключением внешней интеграции проверить навыки Trelio в выбранной компании или проекте."
+  display_name: "Каталог навыков Fippo"
+  short_description: "Проверяет навыки Fippo до сторонних интеграций."
+  default_prompt: "Используй $trelio-skill-catalog, чтобы перед подключением внешней интеграции проверить навыки Fippo в выбранной компании или проекте."

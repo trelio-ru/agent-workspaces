@@ -4,7 +4,7 @@
 
 Читай этот reference только когда native ответ выбрал
 `providerSelection.provider=local_company_context` или точная задача вернула
-такой `proposalProvider`. Plain-объект без этого поля использует native Trelio.
+такой `proposalProvider`. Plain-объект без этого поля использует native Fippo.
 Никогда не выводи local route из `encryptionState`, названия компании, прежней
 сессии или ошибки другого provider.
 

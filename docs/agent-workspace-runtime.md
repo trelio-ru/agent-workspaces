@@ -33,13 +33,13 @@ Codex/Claude Code, чтобы загрузить установленную ве
 
 ## Выбор scope
 
-Локальный Trelio-блок `AGENTS.md` задаёт company/control-plane binding и место
+Локальный Fippo-блок `AGENTS.md` задаёт company/control-plane binding и место
 для новых локальных roots, но не выбирает identity writable Workspace
 автоматически. Workspace-контекст ищется без project-фильтра, потому что
 полезные связи могут быть межпроектными.
 
 Папка онбординга – отдельная обычная non-Git точка входа. Она не связывает
-репозиторий с Trelio: контекст приходит из правил компании и выбранного проекта,
+репозиторий с Fippo: контекст приходит из правил компании и выбранного проекта,
 точной задачи или папки. Строго пустую Git-оболочку,
 которую успел создать host, onboarding отделяет recoverable-переименованием
 `.git` и сообщает путь резервной копии. При любом коммите, remote, ref,
@@ -89,7 +89,7 @@ Workspace-only уточнения, а не как обязательная по�
 элементов с явным `hasMore`: агент продолжает страницы только когда полнота
 каталога влияет на точный выбор.
 
-Если backend вернул structured `MCP_SEARCH_TIMEOUT`, соединение с Trelio уже
+Если backend вернул structured `MCP_SEARCH_TIMEOUT`, соединение с Fippo уже
 состоялось: это ограничение времени read-only SQL, а не HTTP 504, OAuth или
 Hooks. Агент не повторяет тот же широкий поиск три раза. Допустим один более
 узкий retry с exact `companySlugs`, максимум двумя сильнейшими отдельными
@@ -223,7 +223,7 @@ read-only context они остаются пятистрочными object poin
 
 Writable-копия одного Workspace постоянно живёт в одном локальном
 root. Для нового Workspace, открытого из прошедшей onboarding папки с
-управляемым Trelio-блоком, root создаётся внутри этой папки:
+управляемым Fippo-блоком, root создаётся внутри этой папки:
 
 ```text
 <папка-онбординга>/workspaces/<workspace-id>/
@@ -234,7 +234,7 @@ root. Для нового Workspace, открытого из прошедшей 
 
 Binding ищется от текущего `cwd` вверх только по обычному bounded
 `AGENTS.override.md` или `AGENTS.md` с каноническими managed-маркерами и
-заголовком `## Trelio`; прежний managed-заголовок `## Контекст Trelio`
+заголовком `## Fippo`; прежний managed-заголовок `## Контекст Fippo`
 поддерживается для уже настроенных папок. Сам по себе произвольный `cwd` не
 является основанием писать туда: вне onboarding-контекста остаётся fallback
 `~/Trelio Workspaces/<workspace-id>/`. Уже существующий global, custom `--dir`
@@ -331,7 +331,7 @@ clean Git и принятый head проверяются обычным preflig
 ## Agent Run
 
 1. Агент вызывает `prepare_agent_workspace_run` один раз для exact
-   `workspaceId` либо canonical workspace точной задачи; Trelio создаёт Run с
+   `workspaceId` либо canonical workspace точной задачи; Fippo создаёт Run с
    pinned base head, ACL, model policy, immutable
    instruction snapshots и related context. Exact native reads/Run control plane
    не требуют поиска. Discovery использует `search` с отдельным компактным
@@ -366,7 +366,7 @@ clean Git и принятый head проверяются обычным preflig
    файл уже входит в pinned base, bridge сохраняет прежнюю запись и привязывает
    текущий Run к новому детерминированному пути. Произвольный, отсутствующий в
    base либо небезопасный путь остаётся fail-closed ошибкой.
-7. Trelio принимает candidate атомарно, только пока current accepted head
+7. Fippo принимает candidate атомарно, только пока current accepted head
    совпадает с pinned base head.
 
 `WORKSPACE_OUTDATED` не обходится force push: агент начинает новый Run от
@@ -376,7 +376,7 @@ accepted revision со старым деревом, не переписывая 
 accepted head; exact `head` lookup проверяет выбранную revision без полного
 вычитывания истории.
 
-`COMPANY_STORAGE_BALANCE_REQUIRED` означает, что Trelio не смог сохранить
+`COMPANY_STORAGE_BALANCE_REQUIRED` означает, что Fippo не смог сохранить
 новый платный объём. Bridge не повторяет такой HTTP-ответ автоматически и
 показывает точный recovery: локальные файлы не удаляются, текущий Run не нужно
 отменять или заменять новым, а после пополнения баланса повторяется та же
@@ -579,7 +579,7 @@ bounded пулом до четырёх запросов, поэтому боль
 
 Object cache очищается по возрасту/LRU/лимиту, signed runtime packages – только
 целыми проверенными digest-каталогами. Очистка удаляет лишь локальную копию;
-accepted revision и история Run остаются на сервере Trelio.
+accepted revision и история Run остаются на сервере Fippo.
 
 ## Учёт контекста агента
 

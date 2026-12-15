@@ -1,4 +1,4 @@
 interface:
-  display_name: "Доступ к проектам Trelio"
+  display_name: "Доступ к проектам Fippo"
   short_description: "Безопасно меняет роли участников проектов"
-  default_prompt: "Используй $trelio-project-access, чтобы безопасно изменить доступ участника к проекту Trelio."
+  default_prompt: "Используй $trelio-project-access, чтобы безопасно изменить доступ участника к проекту Fippo."

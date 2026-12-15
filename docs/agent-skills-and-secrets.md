@@ -16,7 +16,7 @@
 свой. Отсутствие назначения не запрещает совместимый личный навык.
 
 Перед подключением или использованием внешнего сервиса агент сначала разрешает
-exact Trelio company/project context. Единый `search` с `queries`, одной
+exact Fippo company/project context. Единый `search` с `queries`, одной
 `companySlugs`, optional `projectSlug` и исходным `intent` возвращает материалы
 и два компактных блока `guidance` (правила и процедуры) и `skills` (до двух
 доступных навыков). Блоки используют независимые лимиты. Инструкции и schemas
@@ -79,7 +79,7 @@ control-plane outage, timeout, transient/unknown failure и запрещённы
 другим MCP или локальным скриптом. Внешний transport не может расширить ACL,
 подменить отсутствующий доступ или повторить неоднозначную mutation вслепую.
 
-Штатные Trelio MCP/workspace операции остаются основным workflow и не требуют
+Штатные Fippo MCP/workspace операции остаются основным workflow и не требуют
 отдельного catalog skill.
 
 ## Управление приватными навыками
@@ -118,12 +118,12 @@ payload вместе с release одной транзакцией. Исполн�
 Исполняемая часть навыка может быть immutable signed package. Для package есть
 два независимых уровня доверия:
 
-- `platform_verified` – runtime проверен и опубликован Trelio;
-- `company_unverified` – runtime загрузил owner/admin компании, а Trelio не
+- `platform_verified` – runtime проверен и опубликован Fippo;
+- `company_unverified` – runtime загрузил owner/admin компании, а Fippo не
   проверял его код.
 
-Оба варианта подписаны Trelio для контроля целостности доставки. Подпись
-`company_unverified` package не превращает его в проверенный Trelio runtime.
+Оба варианта подписаны Fippo для контроля целостности доставки. Подпись
+`company_unverified` package не превращает его в проверенный Fippo runtime.
 Доступ такого навыка ограничен назначениями внутри компании, но после запуска
 процесс работает с правами локального OS-account пользователя.
 
@@ -208,7 +208,7 @@ Timeout, DNS, 5xx или неясная проверка сессии не до�
 написанный агентом по Markdown. Без такого helper-а навык сообщает о
 необходимой настройке и разрешённом ручном входе, не обещая защищённый сбор
 секретов. Агент не заполняет и не инспектирует credential-поля, их DOM/AX и
-screenshots. Значения не проходят через Trelio, chat, MCP, prompt, логи,
+screenshots. Значения не проходят через Fippo, chat, MCP, prompt, логи,
 stdout/stderr, argv, ambient env, Workspace или Git; агент/runtime не
 используют clipboard как secret transport. Результат настройки содержит
 только безопасный статус, без значений и setup URL/nonce.
@@ -289,7 +289,7 @@ release. Старый owner-only runtime считается не приведё�
 Ещё не приведённый к этому контракту персональный Remote MCP PAT сохраняется в owner-only JSON, а не в
 автоматически зашифрованном vault. Его namespace использует exact
 skill/company/member и `connection=remote-mcp`; fingerprint внутри записи
-связывает credential с декларацией. Он не передаётся Trelio. Удаление локальной
+связывает credential с декларацией. Он не передаётся Fippo. Удаление локальной
 копии не отзывает token у provider; несовместимый endpoint/auth/fingerprint
 требует повторного подключения.
 
@@ -344,7 +344,7 @@ Agent Secret – контейнер именованных полей: одна 
 секунд. `hotp`, дублирующиеся security-параметры и неподдерживаемые значения
 отклоняются до шифрования и сохранения.
 
-В обычной компании используется `trelio`. Trelio Vault хранит bundle,
+В обычной компании используется `trelio`. Fippo Vault хранит bundle,
 зашифрованный серверным keyring, и открывает его только внутри разрешённого
 reveal либо checkout. В зашифрованной компании используется
 `company_e2ee`: browser или paired bridge шифрует и подписывает payload ключом
@@ -354,7 +354,7 @@ company scope до отправки. Backend проверяет ACL, writer, sco
 `local_device`, company storage policy, локальных файлов со значениями,
 attestation и команд переноса нет. Если значение должно остаться
 только на устройстве, его просто не создают и не сохраняют как Agent Secret.
-У такого значения соответственно нет Trelio ACL, reveal, одноразовых grants,
+У такого значения соответственно нет Fippo ACL, reveal, одноразовых grants,
 доступа с нескольких устройств и unattended Workspace-исполнения.
 
 MCP создаёт одноразовый grant для exact версии, набора полей, Run и executable.
@@ -363,7 +363,7 @@ temp file либо exact `fieldKey -> ENV_NAME`. Для E2EE сервер воз
 ACL-gated ciphertext: bridge проверяет его company/scope/secret/version binding,
 расшифровывает в памяти и выпускает лишь поля grant. TOTP seed не выдаётся
 исполняемой программе: код вычисляет backend для обычной компании или bridge
-после локальной E2EE-расшифровки. Trelio команду не исполняет.
+после локальной E2EE-расшифровки. Fippo команду не исполняет.
 
 Run-bound Agent Secret операции следуют выбранному транспорту Workspace.
 Для encrypted company write context, сохранение значения, consume grant и
@@ -441,7 +441,7 @@ hidden/read-only field, 401/403 или исчерпанные transport retries 
 grant. Bridge сравнивает весь полученный binding с preflight, локально открывает
 E2EE payload при необходимости и один раз передаёт values по anonymous stdin
 подготовленному helper. Helper имеет ограниченный срок жизни и возвращает
-только status/reason. Chrome использует один persistent Trelio profile и
+только status/reason. Chrome использует один persistent Fippo profile и
 изолированный DevTools controller с теми же exact URL/activation/field/submit
 bindings. Он безопасно переопределяет единственное поле или кнопку по тому же
 exact selector после динамического rerender и допускает только
@@ -466,13 +466,13 @@ reveal exact Agent Secret, а не plaintext в чате. Пользовател
 получает value-free `publicUrl`, сам проходит fresh auth и выбирает поля.
 В encrypted-компании browser расшифровывает ciphertext локально. Значения видны
 30 секунд; копирование выполняется только прямым действием пользователя.
-Trelio пытается очистить неизменённый clipboard, но OS или clipboard manager
+Fippo пытается очистить неизменённый clipboard, но OS или clipboard manager
 может сохранить историю. Агент не открывает и не инспектирует reveal.
 
 Нельзя просить secret в чате, помещать его в argv, shell variable, workspace,
 MCP output, комментарий, checkpoint или handoff, заменять executable на
 shell/logger/`env`/`cat` либо сохранять plaintext в локальном bridge config.
-Значение вводится в защищённой Trelio форме или подаётся из существующего
+Значение вводится в защищённой Fippo форме или подаётся из существующего
 доверенного producer/file напрямую в bridge; для уже присланного в чат значения
 действует отдельный opt-in ниже.
 

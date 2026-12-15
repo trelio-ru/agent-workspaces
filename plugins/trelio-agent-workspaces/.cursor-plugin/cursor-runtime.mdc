@@ -1,9 +1,9 @@
 ---
-description: Trelio OAuth and runtime routing for Cursor Desktop
+description: Fippo OAuth and runtime routing for Cursor Desktop
 alwaysApply: true
 ---
 
-В Cursor Desktop Trelio использует отдельную OAuth-регистрацию
+В Cursor Desktop Fippo использует отдельную OAuth-регистрацию
 `trelio_cursor_agent_workspaces_v1` и решение компании «Cursor / Grok Bot»:
 разрешить или запретить, без проверки модели и effort. Public client ID не
 доказывает, какое приложение запущено. Scopes, ACL, pairing и E2EE остаются
