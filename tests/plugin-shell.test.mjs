@@ -285,9 +285,10 @@ test("Codex MCP registration admits protected tools to Code Mode without changin
   const claude = JSON.parse(await fs.readFile(path.join(pluginDirectory, ".mcp.json"), "utf8"));
   const cursor = JSON.parse(await fs.readFile(path.join(pluginDirectory, ".cursor-plugin/mcp.json"), "utf8"));
   // These stdio registrations receive current-turn metadata in Code Mode.
-  // Keep deferred discovery excluded so only the Code Mode policy changes.
+  // Codex reads this manifest before starting the signed runtime. An
+  // exclusion here would inline every schema regardless of its guidance.
   for (const [name, codexName] of [["trelio", "trelio-runtime"], ["trelio-remote-skills", "trelio-runtime-local"]]) {
-    assert.deepEqual(manifest.mcpServers[codexName].omit_tools_from, ["deferred"]);
+    assert.deepEqual(manifest.mcpServers[codexName].omit_tools_from, []);
     assert.equal(claude.mcpServers[name].omit_tools_from, undefined);
     assert.equal(cursor.mcpServers[name].omit_tools_from, undefined);
   }

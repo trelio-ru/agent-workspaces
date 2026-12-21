@@ -89,6 +89,7 @@ test('Fippo marketplace registers the right servers before the first MCP respons
   }
   const codex = await read('.codex-plugin/plugin.json');
   assert.deepEqual(Object.keys(codex.mcpServers), ['fippo-runtime']);
+  assert.deepEqual(codex.mcpServers['fippo-runtime'].omit_tools_from, []);
   assert.deepEqual(codex.mcpServers['fippo-runtime'].args.slice(-2), ['--codex', 'fippo']);
   const hooks = await read('hooks/hooks.json');
   const matcher = new RegExp(hooks.hooks.PreToolUse[0].matcher);

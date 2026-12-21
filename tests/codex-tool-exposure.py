@@ -27,6 +27,15 @@ LOCAL_SERVER = "trelio-runtime-local"
 NAMESPACES = {REMOTE_SERVER: "mcp__trelio_runtime", LOCAL_SERVER: "mcp__trelio_runtime_local"}
 
 
+# Use distinct markers in the short hint, long instructions and each
+# definition. Counting top-level namespaces alone misses eager schemas
+# embedded inside functions.exec, even on Responses Lite.
+HINT = "Fippo personal and work context. Search and save. Load get_fippo_guide."
+BODY = "fixture_full_rules_end"
+SCHEMA = "fixture_eager_schema_"
+CATALOG_SIZE = {REMOTE_SERVER: 212, LOCAL_SERVER: 19}
+
+
 def synthetic_model(lite):
     # These are public ModelInfo protocol fields, not a copied user's model
     # record. CodeModeOnly is essential: direct-mode models hide this defect.
@@ -73,9 +82,11 @@ class Peer(http.server.BaseHTTPRequestHandler):
                     time.sleep(fixture.slow_catalog_seconds)
                 result = {"protocolVersion": "2025-03-26", "capabilities": {"tools": {}, "resources": {}},
                           "serverInfo": {"name": server_name, "version": "1"}}
+                if fixture.large_catalog:
+                    result["instructions"] = HINT + " details" * 600 + BODY
             elif method == "tools/list":
                 fixture.list_counts[server_name] += 1
-                if fixture.list_counts[server_name] == 1:
+                if fixture.list_counts[server_name] == 1 and not fixture.large_catalog:
                     # The first client exceeds its startup budget. A later
                     # successful client must repopulate the same thread.
                     if fixture.slow_catalog_seconds is None:
@@ -88,6 +99,11 @@ class Peer(http.server.BaseHTTPRequestHandler):
                                      "annotations": {"readOnlyHint": True, "openWorldHint": False},
                                      "_meta": {"ui": {"resourceUri": "ui://fixture/card",
                                                       "visibility": ["model", "app"]}}}]}
+                if fixture.large_catalog:
+                    for index in range(1, CATALOG_SIZE[server_name]):
+                        name = "get_fippo_guide" if server_name == REMOTE_SERVER and index == 1 else f"lookup_{index}"
+                        result["tools"].append({"name": name, "description": SCHEMA + server_name + str(index)
+                            + " documentation" * 100, "inputSchema": {"type": "object", "properties": {}}})
             elif method == "tools/call":
                 fixture.calls.append((server_name, obj["params"].get("_meta", {})))
                 result = {"content": [{"type": "text", "text": "READ_ACCEPTED_" + server_name}],
@@ -117,6 +133,11 @@ class Peer(http.server.BaseHTTPRequestHandler):
                 spec.get("name"): {tool.get("name") for tool in spec.get("tools", [])}
                 for spec in specs if spec.get("type") == "namespace"
             })
+            if fixture.large_catalog:
+                # The fixture uses isolated homes and synthetic traffic. Retain
+                # only counts, never prompt text or user settings.
+                wire = json.dumps(obj)
+                fixture.exposure.append((wire.count(HINT), wire.count(BODY), wire.count(SCHEMA)))
             index = len(fixture.captured)
             response_id = f"resp_fixture_{index}"
             item = {"id": f"msg_fixture_{index}", "type": "message", "role": "assistant",
@@ -160,6 +181,8 @@ class Fixture:
         self.slow_catalog_seconds = 31 if startup_timeout_override is None else None
         self.root = root
         self.captured = []
+        self.exposure = []
+        self.large_catalog = False
         self.calls = []
         self.model_outputs = []
         self.dispatch = False
@@ -279,7 +302,8 @@ direct_only_tool_namespaces=[]
         for name in NAMESPACES:
             status = self.request("mcpServerStatus/list", {"threadId": thread, "serverName": name, "detail": "toolsAndAuthOnly"})
             entry = next(item for item in status["data"] if item["name"] == name)
-            assert len(entry["tools"]) == 1 and not entry.get("toolsError"), entry
+            expected = CATALOG_SIZE[name] if self.large_catalog else 1
+            assert len(entry["tools"]) == expected and not entry.get("toolsError"), name
 
     def close(self):
         if self.proc:
@@ -320,6 +344,27 @@ class ExposureTests(unittest.TestCase):
                 self.assertEqual({name for name, _ in fixture.calls}, set(NAMESPACES))
             finally:
                 if fixture:
+                    fixture.close()
+
+    def test_deferred_context_keeps_the_entry_point_and_code_mode_after_reload(self):
+        for lite in (False, True):
+            with self.subTest(responses_lite=lite), tempfile.TemporaryDirectory(
+                    prefix="fippo-codex-hybrid-") as directory:
+                fixture = Fixture()
+                try:
+                    fixture.initialize(Path(directory), CODEX_BINARY, lite)
+                    fixture.large_catalog = True
+                    # No intentional timeout here. Exercise a cold start with
+                    # both servers and then a reload in the very same chat.
+                    thread = fixture.start()
+                    fixture.turn(thread)
+                    self.assertEqual(fixture.exposure[-1], (2, 0, 0))
+                    fixture.reconnect(thread)
+                    fixture.dispatch = True
+                    fixture.turn(thread)
+                    self.assertEqual({name for name, _ in fixture.calls}, set(NAMESPACES))
+                    self.assertTrue(all(full == 0 and schemas == 0 for _, full, schemas in fixture.exposure))
+                finally:
                     fixture.close()
 
     def test_same_thread_after_startup_timeout(self):

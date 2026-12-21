@@ -128,7 +128,7 @@ provider-tag workflow или внутренние release playbooks в этот 
   Сначала совместимые backend и signed runtime, затем новый main. Existing
   component остаётся для предыдущего main и отката, без переноса approvals.
   Проверять оба маршрута с установленным companion и сохранённым trust.
-  Эти два MCP доступны через Code Mode. Исключение для deferred сохраняется.
+  Оба MCP доступны через Code Mode и поддерживают отложенную загрузку.
   Real-client fixture проверяет nested metadata текущего хода и границу MCP App.
 
 - Trelio MCP – control plane; independently published host runtime – локальный
@@ -450,8 +450,11 @@ provider-tag workflow или внутренние release playbooks в этот 
   нужен только после фактического сбоя этой проверки, без требования локального
   проекта. Этот flow исправляет dispatch `PreToolUse` для direct Trelio MCP, но
   не включает Hooks, не меняет trust и не создаёт runtime proof.
-- В актуальном Codex обе регистрации используют
-  `omit_tools_from=["deferred"]` и доступны через Code Mode. Runtime проверяет
+- В Codex обе регистрации и сборка `fippo-runtime` задают
+  `omit_tools_from=[]`. Клиент читает это до запуска подписанного рантайма.
+  Сначала выпускается рантайм с `get_fippo_guide`. Проверяй видимость короткой
+  подсказки, отсутствие встроенных схем большого каталога и вызов после reload
+  на реальном клиенте в обоих форматах Responses. Runtime проверяет
   наблюдение текущего хода и при прямом вызове, и через Code Mode. `ready`
   сервисов само по себе не подтверждает доступность схем. Тест на реальном Codex
   с синтетическими MCP/model проверяет оба способа вызова, метаданные хода

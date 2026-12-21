@@ -29,9 +29,7 @@
   "mcpServers": {
     "trelio-runtime": {
       "command": "./scripts/launch-trelio-node",
-      "omit_tools_from": [
-        "deferred"
-      ],
+      "omit_tools_from": [],
       "args": [
         "./scripts/trelio-host-runtime-loader.mjs",
         "mcp",
@@ -56,9 +54,7 @@
     },
     "trelio-runtime-local": {
       "command": "./scripts/launch-trelio-node",
-      "omit_tools_from": [
-        "deferred"
-      ],
+      "omit_tools_from": [],
       "args": [
         "./scripts/trelio-host-runtime-loader.mjs",
         "mcp",
