@@ -6,7 +6,14 @@ if (!['--prepare', '--verify-tag'].includes(mode) || !/^[a-f0-9]{40}$/u.test(sha
 const local = {
   supports: job => ['macos-latest', 'ubuntu-latest'].includes(job.labels?.[0])
     && job.name === 'Stable plugin shell (' + job.labels[0] + ')',
-  run({command}) {
+  run({command, cwd, job}) {
+    // GitHub checks out Git objects as well as files. The shell reads its
+    // immutable component by revision and coordinator tests inspect HEAD.
+    // Populate only this disposable export, without remotes, user hooks or
+    // access to the developer's checkout through shared Git metadata.
+    command('git', ['init', '-q', '--initial-branch=ci']);
+    command('git', ['fetch', '--quiet', '--no-tags', cwd, job.head_sha]);
+    command('git', ['reset', '-q', '--mixed', job.head_sha]);
     if (process.versions.node !== '22.23.2') throw Error('Stable shell CI requires Node.js 22.23.2');
     command('npm', ['run', 'test:plugin-shell']);
   },
