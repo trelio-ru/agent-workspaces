@@ -789,6 +789,8 @@ Stable и hook source tags используют уже прошедшие зад
 После сбоя повторяй упавшие задания одного run. Проверяется последняя запись
 каждого именованного задания и исходный commit перед публикацией компонента.
 
+Для незапущенного задания используй [правило нехватки машин](docs/git-coordination.md#нехватка-машин-github).
+
 После commit – `npm run git:integrate`: очередь до fresh fetch/rebase, final CI
 и guarded push/read-back. Вливания идут FIFO перед ожидающим релизом.
 `releaseRole=observer` читает результат исходного тикета. `git:push-main` служит
