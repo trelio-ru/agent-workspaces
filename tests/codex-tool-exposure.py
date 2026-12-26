@@ -333,7 +333,7 @@ class ExposureTests(unittest.TestCase):
                     current = subprocess.run([CODEX_BINARY, "mcp", "get", name, "--json"],
                                              env=fixture.env, cwd=fixture.root / "cwd", capture_output=True, timeout=15)
                     self.assertEqual(current.returncode, 0)
-                    self.assertEqual(json.loads(current.stdout)["startup_timeout_sec"], 60)
+                    self.assertEqual(json.loads(current.stdout)["startup_timeout_sec"], 120)
                 self.assertNotIn("startup_timeout_sec", fixture.config.read_text())
                 thread = fixture.start()
                 fixture.turn(thread)

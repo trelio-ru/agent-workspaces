@@ -202,10 +202,10 @@ test("loader runs through a plugin directory alias instead of silently succeedin
       TRELIO_HOST_RUNTIME_DISABLE_AUTO_UPDATE: "1",
     };
     const scriptPath = path.join(alias, "scripts/trelio-host-runtime-loader.mjs");
-    const result = await runLoader(["hook"], environment, { scriptPath, timeout: 5_000 });
+    const result = await runLoader(["hook"], environment, { scriptPath, timeout: 60_000 });
     assert.equal(result.code, 2, "The real loader must report a blocking bootstrap failure");
     assert.match(result.stderr, /Fippo host runtime loader failed:/u);
-    const invalidMode = await runLoader(["invalid-mode"], environment, { scriptPath, timeout: 5_000 });
+    const invalidMode = await runLoader(["invalid-mode"], environment, { scriptPath, timeout: 60_000 });
     assert.equal(invalidMode.code, 1);
     assert.match(invalidMode.stderr, /bridge, hook или mcp/u);
   } finally {
@@ -350,11 +350,11 @@ test("both Codex MCP registrations get a distributed bounded startup deadline", 
   // distributed declaration, not an agent's repair of one user's config or a
   // signed runtime that the timed-out client has not reached. The loader,
   // individual tools and other clients keep their separate deadlines.
-  assert.equal(codex.mcpServers["trelio-runtime"].startup_timeout_sec, 60);
+  assert.equal(codex.mcpServers["trelio-runtime"].startup_timeout_sec, 120);
   assert.equal(codex.mcpServers["trelio-runtime"].tool_timeout_sec, 660);
   assert.deepEqual(codex.mcpServers["trelio-runtime"].args.slice(-2), ["--codex", "remote"]);
   assert.deepEqual(codex.mcpServers["trelio-runtime-local"].args.slice(-2), ["--codex", "local"]);
-  assert.equal(codex.mcpServers["trelio-runtime-local"].startup_timeout_sec, 60);
+  assert.equal(codex.mcpServers["trelio-runtime-local"].startup_timeout_sec, 120);
   assert.equal(codex.mcpServers["trelio-runtime-local"].tool_timeout_sec, 660);
   assert.equal(claude.mcpServers.trelio.startup_timeout_sec, undefined);
   assert.equal(cursor.mcpServers.trelio.startup_timeout_sec, undefined);
@@ -429,14 +429,14 @@ test("Cursor Node preload rejects an old runtime before execution and keeps stdi
     'Object.defineProperty(process.versions, "node", { value: "20.20.0" });',
     `require(${JSON.stringify(guardPath)});`,
     'process.stdout.write("LOADER_MUST_NOT_RUN");',
-  ].join("\n")], { encoding: "utf8", timeout: 10_000 });
+  ].join("\n")], { encoding: "utf8", timeout: 60_000 });
   assert.ifError(rejected.error);
   assert.equal(rejected.status, 127);
   assert.equal(rejected.stdout, "");
   assert.match(rejected.stderr, /requires Node\.js 22 or newer on PATH/u);
 
   const supported = spawnSync(process.execPath, ["--require", guardPath,
-    "--eval", 'process.stdout.write("stdio-ready");'], { encoding: "utf8", timeout: 10_000 });
+    "--eval", 'process.stdout.write("stdio-ready");'], { encoding: "utf8", timeout: 60_000 });
   assert.ifError(supported.error);
   assert.equal(supported.status, 0);
   assert.equal(supported.stdout, "stdio-ready");
@@ -855,7 +855,7 @@ const createMcpStartupFixture = async ({ sourceForVersion } = {}) => {
     environment, runtimeRoot, lockPath, behavior, requests,
     publish: (version) => { publishedVersion = version; },
     bootstrap: async () => {
-      const result = await runLoader(["__update"], environment, { timeout: 10_000 });
+      const result = await runLoader(["__update"], environment, { timeout: 60_000 });
       assert.equal(result.code, 0, result.stderr);
     },
     holdLock: async () => {
@@ -903,12 +903,12 @@ test("MCP uses only the update time left after launcher cold start", async () =>
   try {
     await fixture.bootstrap();
     fixture.behavior.stallMetadata = true;
-    // Имитируем уже потраченные 19 секунд до Node. Установленный launcher
+    // Имитируем уже потраченные 49 секунд до Node. Установленный launcher
     // передаёт ту же отметку; здесь direct loader сохраняет synthetic origin.
     const invocation = await runLoader(["mcp"], {
       ...fixture.environment,
-      TRELIO_MCP_LAUNCH_TIME: `unix:${Math.floor((Date.now() - 19_000) / 1000)}`,
-    }, { timeout: 6_000 });
+      TRELIO_MCP_LAUNCH_TIME: `unix:${Math.floor((Date.now() - 49_000) / 1000)}`,
+    }, { timeout: 60_000 });
     assert.equal(invocation.code, 0, `${invocation.signal}: ${invocation.stderr}`);
     assert.deepEqual(JSON.parse(invocation.stdout), { mode: "mcp", version: "2.4.6" });
   } finally {
@@ -940,8 +940,8 @@ test("slow local cache reads cannot execute a runtime after the local deadline",
     const invocation = await runLoader(["mcp"], {
       ...fixture.environment,
       TRELIO_HOST_RUNTIME_DISABLE_AUTO_UPDATE: "1",
-      TRELIO_MCP_LAUNCH_TIME: `unix:${Math.floor((Date.now() - 23_000) / 1000)}`,
-    }, { scriptPath: probePath, timeout: 6_000 });
+      TRELIO_MCP_LAUNCH_TIME: `unix:${Math.floor((Date.now() - 58_000) / 1000)}`,
+    }, { scriptPath: probePath, timeout: 60_000 });
     assert.equal(invocation.code, 1, `${invocation.signal}: ${invocation.stderr}`);
     assert.equal(invocation.stdout, "");
     assert.equal(JSON.parse(invocation.stderr).code, "TRELIO_MCP_STARTUP_TIMEOUT");
@@ -966,7 +966,7 @@ test("fallback rechecks cached executable integrity after foreground update fail
     // Tampering happens in the metadata handler. With a backdated, whole-second
     // launcher stamp the HTTP budget could expire before the first request,
     // leaving a valid fallback and never exercising the assertion below.
-    const invocation = await runLoader(["mcp"], fixture.environment, { timeout: 6_000 });
+    const invocation = await runLoader(["mcp"], fixture.environment, { timeout: 60_000 });
     assert.ok(fixture.requests.metadata > 1, "the failed update must reach the fixture after bootstrap");
     assert.equal(invocation.code, 1, `${invocation.signal}: ${invocation.stderr}`);
     assert.equal(invocation.stdout, "", "a prior verified object never authorizes changed bytes");
@@ -1006,7 +1006,7 @@ test("native launcher reaches a framed MCP initialize response with stage timing
       const child = spawn(executable, args, {
         env: { ...fixture.environment, CODEX_MCP_NODE_PATH: process.execPath, TRELIO_MCP_STARTUP_TRACE: "1" },
         shell: false, windowsVerbatimArguments: windows, windowsHide: true,
-        stdio: ["pipe", "pipe", "pipe"], timeout: 28_000,
+        stdio: ["pipe", "pipe", "pipe"], timeout: 65_000,
       });
       const stdout = [];
       const stderr = [];
@@ -1025,7 +1025,7 @@ test("native launcher reaches a framed MCP initialize response with stage timing
     const response = JSON.parse(invocation.stdout);
     assert.equal(response.id, 1);
     assert.equal(response.result.serverInfo.name, "synthetic-startup");
-    assert.ok(invocation.responseAt - startedAt < 28_000, "initialize must fit the external startup budget");
+    assert.ok(invocation.responseAt - startedAt < 65_000, "initialize must fit the external startup budget");
     const stages = invocation.stderr.trim().split(/\r?\n/u).map(line => JSON.parse(line));
     assert.deepEqual(stages.filter(row => row.type === "trelio_mcp_startup").map(row => row.stage),
       ["loader_enter", "cache_verified", "update_complete", "runtime_spawn"]);
@@ -1040,10 +1040,10 @@ test("native launcher reaches a framed MCP initialize response with stage timing
 });
 
 test("MCP startup shares one deadline across lock wait, retries and first bootstrap", { concurrency: true }, async (t) => {
-  // Реальные процессы и реальные 20 секунд проверяют production timeout без
+  // Реальные процессы и реальные 50 секунд проверяют production timeout без
   // test-only override в loader. Сценарии независимы и идут одновременно.
-  // Внешние 28 секунд убивают старый 90-секундный путь до client handshake
-  // timeout (30 секунд), оставляя запас на spawn и CI scheduling.
+  // Внешние 65 секунд убивают старый 90-секундный путь до client handshake
+  // timeout (120 секунд), оставляя запас на spawn и CI scheduling.
   await Promise.all([
     t.test("cached runtime survives a busy lock without stealing it", async () => {
       const fixture = await createMcpStartupFixture();
@@ -1052,7 +1052,7 @@ test("MCP startup shares one deadline across lock wait, retries and first bootst
         const statePath = path.join(fixture.runtimeRoot, "update-state.json");
         const previousState = await fs.readFile(statePath, "utf8");
         await fixture.holdLock();
-        const invocation = await runLoader(["mcp"], fixture.environment, { timeout: 28_000 });
+        const invocation = await runLoader(["mcp"], fixture.environment, { timeout: 65_000 });
         assert.equal(invocation.code, 0, `${invocation.signal}: ${invocation.stderr}`);
         assert.deepEqual(JSON.parse(invocation.stdout), { mode: "mcp", version: "2.4.6" });
         assert.equal(fixture.requests.metadata, 1, "no HTTP request before acquiring the lock");
@@ -1066,7 +1066,7 @@ test("MCP startup shares one deadline across lock wait, retries and first bootst
       const fixture = await createMcpStartupFixture();
       try {
         await fixture.holdLock();
-        const invocation = await runLoader(["mcp"], fixture.environment, { timeout: 28_000 });
+        const invocation = await runLoader(["mcp"], fixture.environment, { timeout: 65_000 });
         assert.equal(invocation.code, 1, `${invocation.signal}: ${invocation.stderr}`);
         assert.equal(invocation.stdout, "");
         const diagnostic = JSON.parse(invocation.stderr.trim().replace(/^Fippo host runtime loader failed: /u, ""));
@@ -1076,7 +1076,7 @@ test("MCP startup shares one deadline across lock wait, retries and first bootst
           reason: "timeout",
           stage: "update_lock",
           timeoutKind: "total",
-          timeoutMs: 20_000,
+          timeoutMs: 50_000,
         });
         assert.equal(fixture.requests.metadata, 0);
         assert.equal(await fs.readFile(path.join(fixture.lockPath, "owner"), "utf8"), "another updater");
@@ -1092,15 +1092,14 @@ test("MCP startup shares one deadline across lock wait, retries and first bootst
         fixture.behavior.stallMetadata = true;
         await fixture.holdLock();
         const startedAt = performance.now();
-        const invocationPromise = runLoader(["mcp"], fixture.environment, { timeout: 28_000 });
-        // Старое поведение получало бы новый network budget после 12 секунд
-        // ожидания и не успевало бы до внешнего timeout. Новый путь успевает
-        // повторить безопасный GET, но не продлевает общий срок.
+        const invocationPromise = runLoader(["mcp"], fixture.environment, { timeout: 65_000 });
+        // Waiting and the first idle GET must both consume the original 50s.
+        // There is time for a second GET but never for another full idle window.
         await new Promise((resolve) => setTimeout(resolve, 12_000));
         await fs.rm(fixture.lockPath, { recursive: true });
         const invocation = await invocationPromise;
         assert.equal(invocation.code, 0, `${invocation.signal}: ${invocation.stderr}`);
-        assert.ok(performance.now() - startedAt < 28_000);
+        assert.ok(performance.now() - startedAt < 60_000, "lock wait cannot restart the 50s update deadline");
         assert.deepEqual(JSON.parse(invocation.stdout), { mode: "mcp", version: "2.4.6" });
         assert.ok(fixture.requests.metadata >= 3, "bootstrap plus at least one foreground retry");
         assert.ok(fixture.requests.metadata <= 5, "at most three retries");
@@ -1120,7 +1119,7 @@ test("MCP startup shares one deadline across lock wait, retries and first bootst
         const nextPointer = await fs.readFile(pointerPath, "utf8");
         await fs.writeFile(pointerPath, previousPointer);
         await fixture.holdLock();
-        const invocationPromise = runLoader(["mcp"], fixture.environment, { timeout: 28_000 });
+        const invocationPromise = runLoader(["mcp"], fixture.environment, { timeout: 65_000 });
         await new Promise((resolve) => setTimeout(resolve, 5_000));
         // Публикация нового verified pointer не означает, что сосед уже успел
         // освободить lock. На timeout запускаем новый проверенный runtime.
@@ -1157,7 +1156,7 @@ test("overlapping MCP startups share one channel check and select the verified r
         fixture.behavior.onMetadata = () => Promise.all(started.map(({ promise }) => promise));
         const invocations = await Promise.all(started.map(({ resolve }) => runLoader(
           ["mcp"], { ...fixture.environment, TRELIO_MCP_STARTUP_TRACE: "1" }, {
-            timeout: 10_000,
+            timeout: 60_000,
             onStderr: (source) => {
               if (source.includes('"stage":"loader_enter"')) resolve();
             },

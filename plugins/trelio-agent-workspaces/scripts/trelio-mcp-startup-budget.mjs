@@ -3,8 +3,8 @@
  * admission/доверенным временем: launcher может только сократить срок, но не
  * продлить его относительно начала Node. Ни payload, ни пути сюда не попадают.
  */
-export const MCP_UPDATE_TIMEOUT_MS = 20_000;
-export const MCP_LOCAL_STARTUP_TIMEOUT_MS = 25_000;
+export const MCP_UPDATE_TIMEOUT_MS = 50_000;
+export const MCP_LOCAL_STARTUP_TIMEOUT_MS = 60_000;
 
 export const createMcpStartupBudget = ({
   environment = process.env,

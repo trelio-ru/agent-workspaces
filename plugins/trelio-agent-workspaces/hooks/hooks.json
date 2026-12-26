@@ -9,7 +9,7 @@
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/launch-trelio-node\" \"${CLAUDE_PLUGIN_ROOT}/scripts/trelio-host-runtime-loader.mjs\" hook",
             "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand JgAgACgASgBvAGkAbgAtAFAAYQB0AGgAIAAkAGUAbgB2ADoAQwBMAEEAVQBEAEUAXwBQAEwAVQBHAEkATgBfAFIATwBPAFQAIAAnAHMAYwByAGkAcAB0AHMAXABsAGEAdQBuAGMAaAAtAHQAcgBlAGwAaQBvAC0AbgBvAGQAZQAuAGMAbQBkACcAKQAgACgASgBvAGkAbgAtAFAAYQB0AGgAIAAkAGUAbgB2ADoAQwBMAEEAVQBEAEUAXwBQAEwAVQBHAEkATgBfAFIATwBPAFQAIAAnAHMAYwByAGkAcAB0AHMAXAB0AHIAZQBsAGkAbwAtAGgAbwBzAHQALQByAHUAbgB0AGkAbQBlAC0AbABvAGEAZABlAHIALgBtAGoAcwAnACkAIABoAG8AbwBrADsAIABlAHgAaQB0ACAAJABMAEEAUwBUAEUAWABJAFQAQwBPAEQARQA=",
-            "timeout": 10
+            "timeout": 60
           }
         ]
       }
@@ -22,7 +22,7 @@
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/launch-trelio-node\" \"${CLAUDE_PLUGIN_ROOT}/scripts/trelio-host-runtime-loader.mjs\" hook",
             "commandWindows": "powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand JgAgACgASgBvAGkAbgAtAFAAYQB0AGgAIAAkAGUAbgB2ADoAQwBMAEEAVQBEAEUAXwBQAEwAVQBHAEkATgBfAFIATwBPAFQAIAAnAHMAYwByAGkAcAB0AHMAXABsAGEAdQBuAGMAaAAtAHQAcgBlAGwAaQBvAC0AbgBvAGQAZQAuAGMAbQBkACcAKQAgACgASgBvAGkAbgAtAFAAYQB0AGgAIAAkAGUAbgB2ADoAQwBMAEEAVQBEAEUAXwBQAEwAVQBHAEkATgBfAFIATwBPAFQAIAAnAHMAYwByAGkAcAB0AHMAXAB0AHIAZQBsAGkAbwAtAGgAbwBzAHQALQByAHUAbgB0AGkAbQBlAC0AbABvAGEAZABlAHIALgBtAGoAcwAnACkAIABoAG8AbwBrADsAIABlAHgAaQB0ACAAJABMAEEAUwBUAEUAWABJAFQAQwBPAEQARQA=",
-            "timeout": 30
+            "timeout": 120
           }
         ]
       }

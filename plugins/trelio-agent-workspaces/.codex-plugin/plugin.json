@@ -50,7 +50,7 @@
         "PATH"
       ],
       "tool_timeout_sec": 660,
-      "startup_timeout_sec": 60
+      "startup_timeout_sec": 120
     },
     "trelio-runtime-local": {
       "command": "./scripts/launch-trelio-node",
@@ -75,7 +75,7 @@
         "PATH"
       ],
       "tool_timeout_sec": 660,
-      "startup_timeout_sec": 60
+      "startup_timeout_sec": 120
     }
   }
 }

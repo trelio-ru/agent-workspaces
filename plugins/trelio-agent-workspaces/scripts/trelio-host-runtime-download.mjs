@@ -6,7 +6,7 @@
 import { readBoundedResponseBuffer } from "./trelio-host-runtime-shell.mjs";
 
 export const UPDATE_NETWORK_TIMEOUT_MS = 120_000;
-export const REQUEST_IDLE_TIMEOUT_MS = 15_000;
+export const REQUEST_IDLE_TIMEOUT_MS = 30_000;
 export const UPDATE_RETRY_DELAYS_MS = Object.freeze([250, 1_000, 3_000]);
 
 const sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));

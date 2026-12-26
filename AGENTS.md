@@ -148,12 +148,12 @@ provider-tag workflow или внутренние release playbooks в этот 
   сохраняет fail-closed server gate и не подделывает compatibility.
 - Loader повторяет bounded GET целиком, включая body: до трёх повторов для
   transport/idle timeout/5xx с освобождением предыдущего stream. Метаданные
-  ограничены 256 KiB, package – размером descriptor. Idle timeout 15 секунд
+  ограничены 256 KiB, package – размером descriptor. Idle timeout 30 секунд
   сбрасывается только непустыми chunks; общий network budget 120 секунд на
   metadata + package + backoff не продлевается. MCP update получает остаток
-  20 секунд от launcher/начала Node, включая выбор Node и imports; idle timeout –
-  4 секунды. Local verification/materialization/spawn проверяют общий срок
-  25 секунд по тем же часам, оставляя резерв внешнему initialize. После update
+  50 секунд от launcher/начала Node, включая выбор Node и imports; idle timeout –
+  30 секунд. Local verification/materialization/spawn проверяют общий срок
+  60 секунд по тем же часам, оставляя резерв внешнему initialize. После update
   loader повторно проверяет current pointer и может запустить только verified
   runtime; прежний fallback тоже проверяется заново. При его отсутствии первый
   bootstrap fail-closed не получает новый бюджет. Проверки кооперативны: они
@@ -413,11 +413,12 @@ provider-tag workflow или внутренние release playbooks в этот 
   Behavior-only recovery и lifecycle меняются в `trelio-runtime-session.mjs`.
   Меняй определение только при доказанной несовместимости host contract.
   Новый hash требует повторного review пользователя.
-- Внешний `PreToolUse.timeout` равен 30 секундам и включает Windows cold
-  start, private ACL, ожидание lock и сохранение state; внутренние 11 секунд
-  регистрации не являются полным бюджетом hook. Lock считается устаревшим
-  только после 45 секунд, позже внешнего лимита; runtime и doctor используют
-  общие константы. Проверяй медленный запуск, штатный abort с удалением lock и
+- В этой оболочке SessionStart получает 60 секунд, PreToolUse – 120 секунд.
+  Загрузчик сообщает профиль таймеров только дочернему hook. Не меняй pin
+  старого компонента Codex и его approvals. Для него сохранены прежние
+  часы. SessionEnd ограничен самим клиентом тремя секундами. Локальные
+  часы не продлевают разрешение. Устаревание lock должно происходить позже
+  внешнего лимита. Runtime и doctor используют общие константы. Проверяй медленный запуск, штатный abort с удалением lock и
   защиту ещё живого lock на Windows, macOS и Linux.
 - Bundled doctor диагностирует только exact загруженный plugin и выводит
   value-free статусы. Он не сканирует cache, не раскрывает token, pairing/session
@@ -460,7 +461,7 @@ provider-tag workflow или внутренние release playbooks в этот 
   с синтетическими MCP/model проверяет оба способа вызова, метаданные хода
   и доставку MCP App. См. [контракт](docs/plugin-setup-and-policies.md#прямые-инструменты-после-переподключения).
 - Codex `trelio-runtime` и `trelio-runtime-local` поставляют
-  `startup_timeout_sec=60` для подключения и каталога при массовом
+  `startup_timeout_sec=120` для подключения и каталога при массовом
   переподключении. Это pre-runtime client declaration: backend/signed runtime
   не управляют deadline Codex. Внутренние бюджеты loader, Hooks, команд
   и других клиентов сохраняются. [Обоснование и проверки](docs/mcp-startup-timeout.md).

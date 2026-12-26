@@ -40,7 +40,9 @@ const LOCK_STALE_MS = 5 * 60 * 1000;
 const UPDATE_LOCK_WAIT_MS = 90 * 1000;
 const MAX_METADATA_BYTES = 256 * 1024;
 const MAX_PACKAGE_BYTES = 64 * 1024 * 1024;
-const MCP_STARTUP_REQUEST_TIMEOUT_MS = 4_000;
+// Cold startup uses the same idle window as the background downloader. The
+// single update deadline still includes earlier lock waits and HTTP retries.
+const MCP_STARTUP_REQUEST_TIMEOUT_MS = 30_000;
 const MCP_STARTUP_RETRY_DELAYS_MS = Object.freeze([200, 600, 1_200]);
 
 const CONFIG_DIRECTORY = resolveWorkspaceBridgeConfigDirectory();
@@ -537,8 +539,8 @@ export const runHostRuntimeLoader = async ({
   }
 
   // Отсчитываем от launcher/начала Node, а не от входа в эту функцию ПОСЛЕ
-  // imports. HTTP/lock получают только остаток 20 секунд; локальные проверки
-  // и spawn ограничены теми же часами с резервом 5 секунд, без нового бюджета.
+  // imports. HTTP/lock получают только остаток 50 секунд; локальные проверки
+  // и spawn ограничены теми же часами с резервом 10 секунд, без нового бюджета.
   const startupBudget = mode === "mcp" ? createMcpStartupBudget({ environment }) : undefined;
   // The launcher clock is rounded to whole seconds on POSIX. Capture a
   // separate timestamp so a later independent launch always checks afresh.
@@ -604,6 +606,13 @@ export const runHostRuntimeLoader = async ({
     // самостоятельный MCP. Это только local accounting, не runtime authority.
     const childEnvironment = { ...environment };
     delete childEnvironment.TRELIO_MCP_LAUNCH_TIME;
+    // The immutable Codex companion still invokes its old loader. Only this
+    // shell installs the longer start/dispatch budgets in hooks.json. This
+    // local timing hint cannot grant tools, approval, or a runtime session.
+    delete childEnvironment.TRELIO_MCP_STARTUP_PROFILE;
+    if (mode === "mcp") childEnvironment.TRELIO_MCP_STARTUP_PROFILE = "120";
+    delete childEnvironment.TRELIO_HOOK_TIMING_PROFILE;
+    if (mode === "hook") childEnvironment.TRELIO_HOOK_TIMING_PROFILE = "60/120/3";
     const child = spawnProcess(
       process.execPath,
       [selected.entrypointPath, mode, ...forwardedArguments],
