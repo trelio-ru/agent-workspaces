@@ -791,6 +791,10 @@ Stable и hook source tags используют уже прошедшие зад
 каждого именованного задания и исходный commit перед публикацией компонента.
 
 Для незапущенного задания используй [правило нехватки машин](docs/git-coordination.md#нехватка-машин-github).
+Для локальной проверки оболочки сохраняй точную версию Node.js 22.23.2 из workflow.
+На Mac с Apple silicon при другой версии у координатора используй только
+проверенную копию уже установленного Node.js из `scripts/local-ci-node.mjs`.
+Проверяй выбор версии и архитектуры через `npm run test:git-coordination`.
 
 После commit – `npm run git:integrate`: очередь до fresh fetch/rebase, final CI
 и guarded push/read-back. Вливания идут FIFO перед ожидающим релизом.

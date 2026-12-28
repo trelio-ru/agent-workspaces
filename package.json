@@ -13,7 +13,7 @@
     "test:plugin-shell": "node scripts/build-codex-hook-component.mjs --check && node tests/codex-hook-component.test.mjs && node tests/host-runtime-download.test.mjs && node tests/mcp-startup-budget.test.mjs && node tests/plugin-shell.test.mjs && node tests/antigravity-install.test.mjs",
     "test:git-guard": "node --test scripts/git-finish-worktree.test.mjs && bash scripts/git-main-guard.test.sh && npm run test:git-coordination",
     "git:integrate": "node scripts/git-integrate.mjs",
-    "test:git-coordination": "node --test scripts/git-coordination.test.mjs"
+    "test:git-coordination": "node --test scripts/git-coordination.test.mjs scripts/local-ci-node.test.mjs"
   },
   "devDependencies": {
     "@trelio/git-coordinator": "git+https://github.com/trelio-ru/agent-workspaces-runtime.git#9e7c0da9896a50e89b2836613b2f7614331fb4de"
