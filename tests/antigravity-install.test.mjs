@@ -1,10 +1,116 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import os from 'node:os';
 import test from 'node:test';
 import { installAntigravity } from '../scripts/install-antigravity.mjs';
+
+const execute = promisify(execFile);
+const json = async file => JSON.parse(await fs.readFile(file, 'utf8'));
+
+// The App computes plugin discovery from HOME, not the workspace. Isolate
+// each installation in its own subprocess, including the default destination.
+async function desktopFixture(t) {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "fippo A&B '$(pwd) "));
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const home = await fs.realpath(root);
+  const env = { ...process.env, HOME: home, USERPROFILE: home };
+  const installer = new URL('../scripts/install-antigravity.mjs', import.meta.url).href;
+  const run = async options => {
+    const code = [
+      'import { homedir } from "node:os";',
+      'if (homedir() !== process.env.HOME) throw new Error("Expected fixture home");',
+      'const {installAntigravity} = await import(' + JSON.stringify(installer) + ');',
+      'console.log(JSON.stringify(await installAntigravity(JSON.parse(process.argv[2]))));',
+    ].join('\n');
+    return JSON.parse((await execute(process.execPath, ['--input-type=module', '-e', code, process.execPath, JSON.stringify(options)], { env })).stdout);
+  };
+  const cli = (...args) => execute(process.execPath, [fileURLToPath(installer), ...args], { env });
+  return { home, env, run, cli };
+}
+
+for (const brand of ['fippo', 'trelio']) {
+  test('global App registers native watch for ' + brand + ' using its existing signed loader only', async t => {
+    const { home, run, cli, env } = await desktopFixture(t);
+    const plugin = path.join(home, '.gemini', 'config', 'plugins', brand + '-agent-workspaces');
+    const globalHooks = path.join(home, '.gemini', 'config', 'hooks.json');
+    await fs.mkdir(path.dirname(plugin), { recursive: true });
+    await fs.writeFile(globalHooks, '{"personal":{}}');
+    const result = await run(brand === 'fippo' ? {} : { destination: plugin, fippo: false });
+    assert.equal(result.directory, plugin);
+    // An ordinary installation remains compatible with the released
+    // runtime, including clients with a shared legacy device binding.
+    const legacy = await json(path.join(plugin, 'mcp_config.json'));
+    assert.equal(legacy.mcpServers[brand + '-remote-skills'].env, undefined);
+    await assert.rejects(fs.stat(path.join(plugin, 'hooks.json')), { code: 'ENOENT' });
+    await assert.rejects(fs.stat(path.join(plugin, 'sidecars')), { code: 'ENOENT' });
+    const enabled = await cli('--subscriptions');
+    assert.match(enabled.stdout, /новую привязку устройства/u);
+    const updated = await cli(); // default reinstall preserves the namespace and profile
+    assert.doesNotMatch(updated.stdout, /новую привязку устройства/u);
+    const { mcpServers } = await json(path.join(plugin, 'mcp_config.json'));
+    const local = mcpServers[brand + '-remote-skills'];
+    const node = await fs.realpath(process.execPath);
+    const loader = path.join(plugin, 'scripts', brand + '-host-runtime-loader.mjs');
+    assert.deepEqual(local, { command: node, args: [loader, 'mcp'], cwd: plugin,
+      env: { TRELIO_WORKSPACE_CLIENT_PROFILE: 'antigravity' } });
+    assert.deepEqual(Object.keys(mcpServers[brand]).sort(), ['oauth', 'serverUrl']);
+    const sidecarFile = path.join(plugin, 'sidecars', 'fippo-watch', 'sidecar.json');
+    const sidecar = await json(sidecarFile);
+    assert.deepEqual(sidecar, { command: node, args: [loader, 'bridge', 'antigravity-subscription-host'],
+      display_name: 'Fippo', description: sidecar.description, env: local.env });
+    const hooks = await json(path.join(plugin, 'hooks.json'));
+    const group = hooks['fippo-watch'].PreToolUse[0];
+    const command = group.hooks[0].command;
+    assert.deepEqual(hooks, { 'fippo-watch': { PreToolUse: [{
+      matcher: group.matcher, hooks: [{ type: 'command', command, timeout: 120 }],
+    }] } });
+    const matches = new RegExp(group.matcher);
+    for (const name of ['call_mcp_tool', 'mcp_fippo-remote-skills_watch_task_events',
+      'mcp_trelio_remote_skills_continue_trelio_workspace_action']) assert.match(name, matches);
+    for (const name of ['run_command', 'other_call_mcp_tool', 'mcp_trelio_get_task',
+      'mcp_other_remote_skills_watch_task_events']) assert.doesNotMatch(name, matches);
+    assert.deepEqual(await json(globalHooks), { personal: {} });
+    await assert.rejects(fs.stat(path.join(plugin, 'hooks')), { code: 'ENOENT' });
+    await fs.appendFile(sidecarFile, '\n');
+    await assert.rejects(run({}), /Установка изменена/u);
+
+    // Execute the actual command under the platform shell against a fixture
+    // loader in this temporary install. No signed package or account is used.
+    await fs.writeFile(loader, 'console.log(JSON.stringify(process.argv.slice(1)))');
+    const windows = process.platform === 'win32';
+    const reply = await execute(windows ? 'cmd.exe' : '/bin/sh',
+      windows ? ['/d', '/s', '/c', '"' + command + '"'] : ['-c', command],
+      { cwd: home, env, windowsVerbatimArguments: windows });
+    assert.deepEqual(JSON.parse(reply.stdout), [loader, 'bridge', 'antigravity-subscription-hook']);
+    const host = await execute(sidecar.command, sidecar.args, { cwd: path.dirname(sidecarFile), env: { ...env, ...sidecar.env } });
+    assert.deepEqual(JSON.parse(host.stdout), sidecar.args);
+  });
+}
+
+test('project plugins, CLI and a redirected global directory cannot install a watch host', async t => {
+  const { home, run } = await desktopFixture(t);
+  const project = path.join(home, 'workspace', '.agents', 'plugins');
+  const global = path.join(home, '.gemini', 'config', 'plugins');
+  await fs.mkdir(project, { recursive: true });
+  await fs.mkdir(path.dirname(global), { recursive: true });
+  await fs.symlink(project, global, process.platform === 'win32' ? 'junction' : 'dir');
+  for (const destination of [path.join(project, 'fippo-agent-workspaces'),
+    path.join(home, '.gemini', 'antigravity-cli', 'plugins', 'fippo-agent-workspaces'),
+    path.join(global, 'redirected-plugin')]) {
+    const { directory } = await run({ destination });
+    await assert.rejects(run({ destination, subscriptions: true }), /глобальном каталоге/u);
+    const { mcpServers } = await json(path.join(directory, 'mcp_config.json'));
+    assert.equal(mcpServers['fippo-remote-skills'].env, undefined);
+    for (const name of ['hooks.json', 'sidecars']) {
+      await assert.rejects(fs.stat(path.join(directory, name)), { code: 'ENOENT' });
+    }
+  }
+});
 
 test('native Antigravity install materializes both servers without discovering foreign hooks', async (t) => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'trelio-antigravity-test-'));

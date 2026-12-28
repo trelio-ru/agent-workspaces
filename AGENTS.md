@@ -491,6 +491,17 @@ provider-tag workflow или внутренние release playbooks в этот 
   default: backend или signed runtime не могут объявить клиенту эти пути.
 - Antigravity native shell материализуется `scripts/install-antigravity.mjs`:
   root manifests/absolute MCP paths без foreign hooks и managed binding.
+  Только у глобального плагина App по явному флагу `--subscriptions`
+  установщик создаёт собственные `hooks.json` с PreToolUse и
+  `sidecars/fippo-watch/sidecar.json`. Повторная установка сохраняет
+  включённый профиль. Без флага на первой установке сохраняй совместимость
+  со старым рантаймом, который отклоняет неизвестный профиль. Клиент
+  обнаруживает оба до вызова MCP, поэтому сервер и signed runtime не могут
+  заменить эту регистрацию. Локальный MCP и sidecar используют профиль
+  `antigravity`. Команда получает только пути Node и штатного loader, режим
+  и имя операции. Не добавлять agent_permissions или данные чата в manifests.
+  Проверять старый и новый namespace, отдельные CLI и проектный каталоги
+  в изолированном домашнем каталоге через `tests/antigravity-install.test.mjs`.
   Installer сохраняет human edits, runtime/verifier не копируется в другой
   implementation. Необходимость shell change и rollout — [контракт](docs/antigravity.md).
 - Запуск bridge из долгоживущего local facade использует explicit child `cwd`
