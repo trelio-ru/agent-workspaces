@@ -877,6 +877,66 @@ const createMcpStartupFixture = async ({ sourceForVersion } = {}) => {
   };
 };
 
+test("ENOTFOUND explains a blocked startup before doctor or MCP can run", async () => {
+  const fixture = await createMcpStartupFixture();
+  try {
+    // Заменяем только fetch дочернего процесса. Реальный DNS на машине CI
+    // может вернуть адрес даже для тестового имени. Сохраняем штатные четыре
+    // попытки, выбор подписанной копии, CLI и разделение stdout/stderr.
+    const offline = {
+      ...fixture.environment,
+      NODE_OPTIONS: "--import=data:text/javascript," + encodeURIComponent(`
+        globalThis.fetch = async () => {
+          const cause = Object.assign(new Error("getaddrinfo ENOTFOUND private.invalid"), { code: "ENOTFOUND" });
+          throw new TypeError("fetch failed", { cause });
+        };
+      `),
+    };
+    const custom = { ...offline, TRELIO_ORIGIN: "https://private.invalid/secret-path" };
+    delete offline.TRELIO_ORIGIN;
+    for (const [args, environment, originSource] of [
+      [["bridge", "doctor", "--json"], offline, "default"],
+      [["mcp", "--codex", "remote"], custom, "environment"],
+    ]) {
+      const result = await runLoader(args, environment);
+      assert.equal(result.code, 1);
+      assert.equal(result.stdout, "");
+      assert.doesNotMatch(result.stderr, /private\.invalid|secret-path|https?:\/\//u);
+      const prefix = "Fippo host runtime loader failed: ";
+      assert.ok(result.stderr.startsWith(prefix));
+      const { message, nextAction, ...diagnostic } = JSON.parse(result.stderr.slice(prefix.length));
+      assert.deepEqual(diagnostic, {
+        code: "TRELIO_HOST_RUNTIME_UPDATE_FAILED", operation: "host_runtime_update",
+        reason: "network", stage: "metadata_headers", attempt: 4, maxAttempts: 4,
+        receivedBytes: 0, networkCode: "ENOTFOUND", originSource,
+      });
+      assert.match(message, /IP-адрес/u);
+      assert.match(nextAction, /DNS/u);
+      assert.equal(nextAction.includes("TRELIO_ORIGIN"), originSource === "environment");
+    }
+
+    // Отдельный updater обслуживает и уже работающие клиенты. Его последнюю
+    // строку читает ранее установленный runtime по исходному префиксу.
+    const update = await runLoader(["__update"], custom);
+    assert.equal(update.code, 1);
+    const updatePrefix = "Trelio host runtime loader failed: ";
+    assert.ok(update.stderr.startsWith(updatePrefix));
+    const failure = JSON.parse(update.stderr.slice(updatePrefix.length));
+    assert.equal(failure.networkCode, "ENOTFOUND");
+    assert.equal(failure.nextAction, undefined);
+
+    // С тем же отказом обновления проверенная копия остаётся пригодной.
+    // Сообщение о невозможности запуска в этом случае было бы ложным.
+    await fixture.bootstrap();
+    const cached = await runLoader(["mcp"], offline);
+    assert.equal(cached.code, 0, cached.stderr);
+    assert.deepEqual(JSON.parse(cached.stdout), { mode: "mcp", version: "2.4.6" });
+    assert.doesNotMatch(cached.stderr, /ENOTFOUND/u);
+  } finally {
+    await fixture.close();
+  }
+});
+
 test("long-lived MCP startup converges before selecting a cached runtime", async () => {
   const fixture = await createMcpStartupFixture();
   try {

@@ -590,7 +590,25 @@ export const runHostRuntimeLoader = async ({
       selected = await readVerifiedRuntime(previousSelection, startupBudget);
     }
     startupBudget?.trace("update_complete");
-    if (!selected && updateError) throw updateError;
+    if (!selected && updateError) {
+      if (updateError.diagnostic?.networkCode !== "ENOTFOUND") throw updateError;
+
+      // Только после повторной проверки кэша известно, что сбой DNS помешал
+      // запуску. До этой точки соседний процесс ещё мог установить runtime.
+      // Ни MCP, ни bridge doctor теперь не запустятся, поэтому объяснение
+      // выдаёт сам загрузчик. Сохраняем один JSON и не раскрываем значение
+      // переменной, имя хоста из cause или локальный путь к кэшу.
+      const configured = Boolean(environment.TRELIO_ORIGIN);
+      const diagnostic = {
+        ...updateError.diagnostic,
+        originSource: configured ? "environment" : "default",
+        message: "Интеграция Fippo не запустилась. Не удалось определить IP-адрес сервера, а проверенная локальная копия рантайма недоступна.",
+        nextAction: configured
+          ? "Проверьте адрес в TRELIO_ORIGIN и доступ к DNS в среде приложения. Затем повторите запуск."
+          : "Проверьте доступ к сети и DNS в среде приложения. Затем повторите запуск.",
+      };
+      throw Object.assign(new Error(JSON.stringify(diagnostic)), { diagnostic });
+    }
   }
   if (!selected) {
     throw new Error(

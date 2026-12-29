@@ -166,7 +166,12 @@ provider-tag workflow или внутренние release playbooks в этот 
   pointer меняется только после полной проверки. Диагностика transport содержит
   закрытый stage, reason, attempt, receivedBytes и timeoutKind/timeoutMs либо
   httpStatus, без URL/body/local paths; timeout ожидания lock имеет отдельный
-  stage `update_lock`. Opt-in `TRELIO_MCP_STARTUP_TRACE=1` пишет в stderr только
+  stage `update_lock`. При `ENOTFOUND` объясняй отказ запуска только после
+  повторной проверки кэша. До старта MCP и doctor только оболочка может
+  сообщить `originSource` (default/environment) и подсказать восстановление.
+  Не раскрывай адрес и не меняй протокол отдельного `__update`. Проверяй
+  запуск с проверенной копией и без неё в `tests/plugin-shell.test.mjs`.
+  Opt-in `TRELIO_MCP_STARTUP_TRACE=1` пишет в stderr только
   закрытый stage, PID и elapsedMs; stdout остаётся MCP. Контракт нужен до
   загрузки runtime и проверяется synthetic HTTP regressions stable shell.
 - Повреждённый exact content-addressed host runtime восстанавливается только под

@@ -120,6 +120,16 @@ Node.js, standalone Git, runtime sessions и pairing. Direct-routing plan
 Node.js 22+, используй `command -v node` в POSIX либо `resolve-node.ps1` в
 Windows только для различения отсутствующей и старой версии.
 
+Если загрузчик при запуске MCP или `bridge doctor` вернул
+`networkCode=ENOTFOUND`, он не смог определить IP-адрес и запустить
+проверенную копию рантайма. При `attempt=maxAttempts` повторы уже исчерпаны.
+Передай `stage`, `networkCode` и, если есть, `originSource` и `nextAction`
+без адресов и значений переменных. При `originSource=environment` предложи
+проверить заданный адрес. Не угадывай источник, если поле отсутствует.
+Ошибка из терминала агента сама по себе не объясняет сбой MCP в приложении.
+Сверь доступ к сети и DNS в среде запуска клиента. После восстановления
+связи повтори запуск и одно защищённое чтение. Сохрани OAuth и кэш.
+
 В обоих маршрутах `plugin.loadedVersion` относится только к выполняющемуся
 bridge; `plugin.hooks.status=ready` означает целостность definition, а
 `approvalStatus=client_managed_unknown` – отсутствие видимости решения клиента.
