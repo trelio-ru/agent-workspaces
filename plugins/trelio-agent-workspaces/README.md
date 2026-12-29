@@ -96,7 +96,7 @@ Workspace. Агент не решает сам, какой
 provider выбрать, а local host повторно проверяет live state. Служебные tools
 кнопок proposal видны только MCP App и не попадают в обычный контекст модели.
 
-В production bridge сначала получает через канонический `https://trelio.ru`
+В production bridge сначала получает через канонический `https://fippo.to`
 content-free authenticated route для exact компании или Workspace. Только при
 live state `encrypted` все последующие Workspace, local-context, proposal и
 encrypted-payload запросы переходят на `https://e2ee.trelio.ru`; plain и
@@ -561,10 +561,14 @@ materialization и запуск дочернего runtime дополнител�
 `httpStatus`; транспортная ошибка сохраняет доступный машинный `networkCode`.
 Адреса, содержимое ответа и локальные пути в эту диагностику не входят.
 
-Если запуск прервался с `networkCode=ENOTFOUND`, загрузчик не смог определить
+Если запуск прервался с `ENOTFOUND` или `EAI_AGAIN`, загрузчик не смог определить
 IP-адрес и не нашёл проверенную локальную копию для запуска. Поле `message`
 объясняет сбой, а `nextAction` подсказывает, что проверить. При
-`originSource=default` загрузчик обращается к `trelio.ru`. При
+`originSource=default` загрузчик запрашивает метаданные на `fippo.to`.
+Если DNS возвращает `ENOTFOUND` или `EAI_AGAIN`, следующая попытка идёт
+на `fippo.ru` в пределах тех же четырёх попыток и общего времени ожидания.
+Пакет загружается с того же домена, который вернул метаданные. Переключение
+применяется только к публичному запросу метаданных. При
 `originSource=environment` проверьте адрес в `TRELIO_ORIGIN` локально,
 не публикуя его. В старых версиях источник адреса может быть неизвестен.
 

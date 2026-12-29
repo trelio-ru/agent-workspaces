@@ -147,7 +147,11 @@ provider-tag workflow или внутренние release playbooks в этот 
   bridge/hook остаются detached; network failure с существующим verified cache
   сохраняет fail-closed server gate и не подделывает compatibility.
 - Loader повторяет bounded GET целиком, включая body: до трёх повторов для
-  transport/idle timeout/5xx с освобождением предыдущего stream. Метаданные
+  transport/idle timeout/5xx с освобождением предыдущего stream. До старта
+  рантайма только загрузчик выбирает канал. Для публичных метаданных по
+  умолчанию используй `fippo.to`, при ENOTFOUND/EAI_AGAIN переключай между ним
+  и `fippo.ru` в том же бюджете. Сохраняй явный origin. Проверяй пакет и
+  учитывай успешное обновление по origin полученных метаданных. Метаданные
   ограничены 256 KiB, package – размером descriptor. Idle timeout 30 секунд
   сбрасывается только непустыми chunks; общий network budget 120 секунд на
   metadata + package + backoff не продлевается. MCP update получает остаток
@@ -166,7 +170,7 @@ provider-tag workflow или внутренние release playbooks в этот 
   pointer меняется только после полной проверки. Диагностика transport содержит
   закрытый stage, reason, attempt, receivedBytes и timeoutKind/timeoutMs либо
   httpStatus, без URL/body/local paths; timeout ожидания lock имеет отдельный
-  stage `update_lock`. При `ENOTFOUND` объясняй отказ запуска только после
+  stage `update_lock`. При `ENOTFOUND` или `EAI_AGAIN` объясняй отказ запуска только после
   повторной проверки кэша. До старта MCP и doctor только оболочка может
   сообщить `originSource` (default/environment) и подсказать восстановление.
   Не раскрывай адрес и не меняй протокол отдельного `__update`. Проверяй
@@ -464,7 +468,9 @@ provider-tag workflow или внутренние release playbooks в этот 
   наблюдение текущего хода и при прямом вызове, и через Code Mode. `ready`
   сервисов само по себе не подтверждает доступность схем. Тест на реальном Codex
   с синтетическими MCP/model проверяет оба способа вызова, метаданные хода
-  и доставку MCP App. См. [контракт](docs/plugin-setup-and-policies.md#прямые-инструменты-после-переподключения).
+  и доставку MCP App. При тайм-ауте каталога проверяй отдельно свежее чтение
+  в соседнем чате той же папки и восстановление исходного после reload.
+  См. [контракт](docs/plugin-setup-and-policies.md#прямые-инструменты-после-переподключения).
 - Codex `trelio-runtime` и `trelio-runtime-local` поставляют
   `startup_timeout_sec=120` для подключения и каталога при массовом
   переподключении. Это pre-runtime client declaration: backend/signed runtime

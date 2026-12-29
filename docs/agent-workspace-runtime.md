@@ -47,7 +47,10 @@ tracked/staged-файле, parent worktree или неоднозначном с�
 меняет репозиторий и требует отдельную папку без Git. Standalone Git нужен
 bridge для его временных и Run-репозиториев, а не самой папке онбординга.
 
-Production bridge использует `https://trelio.ru` как canonical control plane.
+Production bridge использует `https://fippo.to` как canonical control plane.
+Резервный адрес загрузчика `https://fippo.ru` применим только к публичной
+проверке обновлений при сбое DNS и загрузке соответствующего подписанного
+пакета. Он не получает авторизованные запросы bridge.
 После compatibility он делает один authenticated content-free routing lookup по
 exact company slug либо Workspace UUID. Ответ переводит data requests на
 `https://e2ee.trelio.ru` только для live state `encrypted`; plain, transition и

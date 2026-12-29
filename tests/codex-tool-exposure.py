@@ -256,6 +256,9 @@ direct_only_tool_namespaces=[]
         self.request("initialize", {"clientInfo": {"name": "schema_fixture", "version": "1"},
                                     "capabilities": {"experimentalApi": True}})
         self.send({"method": "initialized"})
+        return self.start_thread(ephemeral=ephemeral)
+
+    def start_thread(self, *, ephemeral):
         return self.request("thread/start", {"cwd": str(self.root / "cwd"), "ephemeral": ephemeral,
                                              "approvalPolicy": "never", "sandbox": "read-only",
                                              "model": "fixture", "modelProvider": "fixture"})["thread"]["id"]
@@ -374,9 +377,24 @@ class ExposureTests(unittest.TestCase):
                 fixture = Fixture()
                 try:
                     fixture.initialize(Path(directory), CODEX_BINARY, lite)
-                    thread = fixture.start(ephemeral=False)
-                    fixture.turn(thread)
+                    # Два чата одного клиента, одинаковые папка, модель и режим
+                    # доступа. Только у второго чтение каталога превышает
+                    # тестовый срок. Первый сохраняет свои живые подключения.
+                    fixture.slow_catalog_seconds = 0
+                    neighbor = fixture.start(ephemeral=False)
+                    fixture.turn(neighbor)
+                    fixture.list_counts = dict.fromkeys(NAMESPACES, 0)
+                    fixture.slow_catalog_seconds = None
+                    thread = fixture.start_thread(ephemeral=False)
+                    fixture.dispatch = True
+                    failed_turn_id = fixture.turn(thread)
                     self.assertTrue(set(NAMESPACES.values()).isdisjoint(fixture.captured[-1]))
+                    self.assertEqual(fixture.calls, [])
+                    fixture.dispatch = True
+                    fixture.turn(neighbor)
+                    self.assertEqual({name for name, _ in fixture.calls}, set(NAMESPACES))
+                    fixture.calls.clear()
+                    fixture.model_outputs.clear()
                     fixture.reconnect(thread)
                     fixture.dispatch = True
                     turn_id = fixture.turn(thread)
@@ -392,8 +410,14 @@ class ExposureTests(unittest.TestCase):
                         self.assertIn("READ_ACCEPTED_" + name, output)
                     self.assertNotIn("PRIVATE_APP_SENTINEL", output)
                     detail = fixture.request("thread/read", {"threadId": thread, "includeTurns": True})
-                    calls = [item for turn in detail["thread"]["turns"] for item in turn["items"]
-                             if item["type"] == "mcpToolCall"]
+                    # Клиент может сохранить попытку до перезагрузки как
+                    # failed, хотя HTTP-вызова не было. Проверяем доставку
+                    # карточки только для реальных вызовов восстановленного хода.
+                    def calls_for(target):
+                        return [item for turn in detail["thread"]["turns"] if turn["id"] == target
+                                for item in turn["items"] if item["type"] == "mcpToolCall"]
+                    self.assertTrue(all(call["status"] == "failed" for call in calls_for(failed_turn_id)))
+                    calls = calls_for(turn_id)
                     self.assertEqual({call["server"] for call in calls}, set(NAMESPACES))
                     for call in calls:
                         self.assertEqual(call["mcpAppResourceUri"], "ui://fixture/card")

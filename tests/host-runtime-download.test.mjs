@@ -21,6 +21,23 @@ const policy = {
   retryDelaysMs: [10, 20, 30],
 };
 
+test("DNS fallback switches metadata requests inside the original retry budget only", async t => {
+  const primary = new URL("https://fippo.to/current?pluginVersion=3.3.4");
+  const alternate = new URL(primary.pathname + primary.search, "https://fippo.ru");
+  const seen = [];
+  t.mock.method(globalThis, "fetch", async url => {
+    seen.push(url.href);
+    // После перехода на резервный адрес временный HTTP-ответ повторяется
+    // там же. Только очередная ошибка DNS возвращает на основной адрес.
+    if (seen.length === 2) return new Response(null, { status: 503 });
+    if (seen.length === 4) return Response.json({});
+    throw new TypeError("fetch failed", { cause: { code: "EAI_AGAIN" } });
+  });
+  const result = await downloadHostRuntimeResponse(primary, { ...policy, resource: "metadata", dnsFallback: alternate });
+  assert.deepEqual(seen, [primary.href, alternate.href, alternate.href, primary.href]);
+  assert.equal(result.requestUrl.origin, primary.origin);
+});
+
 for (const resource of ["metadata", "package"]) {
   for (const part of ["headers", "body"]) {
     test(`${resource} retries three stalled ${part} responses, then returns only the complete fourth body`, async () => {

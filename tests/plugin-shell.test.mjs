@@ -877,6 +877,50 @@ const createMcpStartupFixture = async ({ sourceForVersion } = {}) => {
   };
 };
 
+test("cold loader uses Fippo and keeps the signed package on the selected DNS channel", async () => {
+  const fixture = await createMcpStartupFixture();
+  try {
+    // До появления подписанного runtime сервер MCP не может сообщить новый
+    // домен. Запускаем настоящий CLI в пустом профиле. Только в дочернем
+    // процессе подменяем сеть локальным сервером с подписанным пакетом.
+    const run = async (code, override = "") => {
+      const preload = `
+        const fetchFixture = globalThis.fetch;
+        const seen = [];
+        globalThis.fetch = async input => {
+          const url = new URL(input);
+          seen.push(url.origin);
+          if (url.hostname !== "fippo.ru") throw Object.assign(new Error(), { code: ${JSON.stringify(code)} });
+          const response = await fetchFixture(new URL(url.pathname + url.search, ${JSON.stringify(fixture.environment.TRELIO_ORIGIN)}));
+          if (url.pathname.endsWith(".skillpkg")) return response;
+          const metadata = await response.json();
+          metadata.runtime.packageUrl = new URL(metadata.runtime.packageUrl).pathname;
+          return Response.json(metadata);
+        };
+        process.on("exit", () => console.log(JSON.stringify(seen)));
+      `;
+      return runLoader(["__update"], { ...fixture.environment, TRELIO_ORIGIN: override,
+        NODE_OPTIONS: "--import=data:text/javascript," + encodeURIComponent(preload) });
+    };
+    const fallback = await run("ENOTFOUND");
+    assert.equal(fallback.code, 0, fallback.stderr);
+    assert.deepEqual(JSON.parse(fallback.stdout), ["https://fippo.to", "https://fippo.ru", "https://fippo.ru"]);
+    const state = JSON.parse(await fs.readFile(path.join(fixture.runtimeRoot, "update-state.json"), "utf8"));
+    assert.equal(state.verifiedCheck.origin, "https://fippo.ru");
+    assert.deepEqual(fixture.requests, { metadata: 1, package: 1 });
+
+    // Адрес, предоставленный оператором, и отказы TLS не разрешают менять
+    // канал. Даже после успеха на резервном домене следующий старт обычный.
+    for (const [code, override] of [["ENOTFOUND", "https://private.invalid"], ["CERT_HAS_EXPIRED", ""]]) {
+      const result = await run(code, override);
+      assert.equal(result.code, 1);
+      assert.deepEqual(JSON.parse(result.stdout), Array(4).fill(override || "https://fippo.to"));
+    }
+  } finally {
+    await fixture.close();
+  }
+});
+
 test("ENOTFOUND explains a blocked startup before doctor or MCP can run", async () => {
   const fixture = await createMcpStartupFixture();
   try {

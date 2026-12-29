@@ -27,13 +27,15 @@ import {
 
 import {
   downloadHostRuntimeResponse,
+  isRuntimeDnsError,
   UPDATE_NETWORK_TIMEOUT_MS,
 } from "./trelio-host-runtime-download.mjs";
 import { createMcpStartupBudget, MCP_UPDATE_TIMEOUT_MS } from "./trelio-mcp-startup-budget.mjs";
 
 const PLUGIN_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const HOST_RUNTIME_SKILL_ID = "trelio-host-runtime";
-const DEFAULT_ORIGIN = "https://trelio.ru";
+const DEFAULT_ORIGIN = "https://fippo.to";
+const ALTERNATE_ORIGIN = "https://fippo.ru";
 const UPDATE_INTERVAL_MS = 15 * 60 * 1000;
 const UPDATE_FAILURE_RETRY_MS = 5 * 60 * 1000;
 const LOCK_STALE_MS = 5 * 60 * 1000;
@@ -114,11 +116,11 @@ const scheduleNextUpdate = async (delayMilliseconds, verifiedCheck) => {
   });
 };
 
-const hasConcurrentRuntimeCheck = async ({ origin, requestedAt, startupBudget }) => {
+const hasConcurrentRuntimeCheck = async ({ origins, requestedAt, startupBudget }) => {
   const state = await readPrivateJson(UPDATE_STATE_PATH, startupBudget);
   const check = state?.verifiedCheck;
   if (
-    check?.origin !== origin
+    !origins.includes(check?.origin)
     || check.pluginVersion !== PLUGIN_VERSION
     || !Number.isSafeInteger(check.completedAt)
     || check.completedAt <= requestedAt
@@ -414,8 +416,12 @@ const updateRuntime = async ({
   requestedAt,
 } = {}) => {
   const origin = normalizeOrigin(environment.TRELIO_ORIGIN || DEFAULT_ORIGIN);
+  // Оба процесса MCP могут стартовать одновременно. Если первый уже
+  // проверил пакет через резервный адрес, второму не нужно снова ждать DNS.
+  // Явно выбранный канал принимает результат только своего адреса.
+  const origins = environment.TRELIO_ORIGIN ? [origin] : [origin, ALTERNATE_ORIGIN];
   const hasPeerResult = requestedAt === undefined ? undefined
-    : () => hasConcurrentRuntimeCheck({ origin, requestedAt, startupBudget });
+    : () => hasConcurrentRuntimeCheck({ origins, requestedAt, startupBudget });
   // Lock acquisition остаётся вне try/finally: процесс, который не получил
   // блокировку, не вправе удалить её или менять retry-state другого updater.
   if (!await acquireUpdateLock({ waitForExisting, requestPolicy, hasPeerResult })) return false;
@@ -436,6 +442,9 @@ const updateRuntime = async ({
       ...networkPolicy,
       resource: "metadata",
       maximumBytes: MAX_METADATA_BYTES,
+      // Переключаем только публичный канал по умолчанию. Явный адрес может
+      // принадлежать отдельной установке со своим ключом и набором версий.
+      dnsFallback: origins[1] && new URL(metadataUrl.pathname + metadataUrl.search, origins[1]),
     });
 
     // A source-only/backend rollout may precede the first runtime artifact.
@@ -446,8 +455,11 @@ const updateRuntime = async ({
       return false;
     }
     let descriptor;
+    // После переключения и пакет, и запись об успешной проверке относятся
+    // к фактически выбранному каналу. Чужой URL из ответа не разрешаем.
+    const channelOrigin = metadataResponse.requestUrl.origin;
     try {
-      descriptor = normalizeHostRuntimeDescriptor(JSON.parse(metadataResponse.bytes.toString("utf8")), origin);
+      descriptor = normalizeHostRuntimeDescriptor(JSON.parse(metadataResponse.bytes.toString("utf8")), channelOrigin);
     } finally {
       metadataResponse.bytes.fill(0);
     }
@@ -460,7 +472,7 @@ const updateRuntime = async ({
     // скачает уже установленный package по своему прежнему выбору.
     const current = await readVerifiedRuntime(null, startupBudget);
     const verifiedCheck = {
-      origin,
+      origin: channelOrigin,
       pluginVersion: PLUGIN_VERSION,
       runtimeVersion: descriptor.runtimeVersion,
       packageSha256: descriptor.packageSha256,
@@ -591,7 +603,7 @@ export const runHostRuntimeLoader = async ({
     }
     startupBudget?.trace("update_complete");
     if (!selected && updateError) {
-      if (updateError.diagnostic?.networkCode !== "ENOTFOUND") throw updateError;
+      if (!isRuntimeDnsError(updateError.diagnostic)) throw updateError;
 
       // Только после повторной проверки кэша известно, что сбой DNS помешал
       // запуску. До этой точки соседний процесс ещё мог установить runtime.

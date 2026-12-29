@@ -8,12 +8,15 @@ import { readBoundedResponseBuffer } from "./trelio-host-runtime-shell.mjs";
 export const UPDATE_NETWORK_TIMEOUT_MS = 120_000;
 export const REQUEST_IDLE_TIMEOUT_MS = 30_000;
 export const UPDATE_RETRY_DELAYS_MS = Object.freeze([250, 1_000, 3_000]);
+export const isRuntimeDnsError = diagnostic =>
+  diagnostic?.networkCode === "ENOTFOUND" || diagnostic?.networkCode === "EAI_AGAIN";
 
 const sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
 export const downloadHostRuntimeResponse = async (url, {
   resource,
   maximumBytes,
+  dnsFallback,
   requestTimeoutMs = REQUEST_IDLE_TIMEOUT_MS,
   totalTimeoutMs = UPDATE_NETWORK_TIMEOUT_MS,
   deadline = Date.now() + totalTimeoutMs,
@@ -21,6 +24,7 @@ export const downloadHostRuntimeResponse = async (url, {
 } = {}) => {
   if (!["metadata", "package"].includes(resource)) throw new Error("Unknown host runtime resource.");
   let lastError;
+  let requestUrl = url;
 
   for (let attempt = 1; attempt <= retryDelaysMs.length + 1; attempt += 1) {
     let stage = `${resource}_headers`;
@@ -60,7 +64,7 @@ export const downloadHostRuntimeResponse = async (url, {
         timeoutKind: "total", timeoutMs: totalTimeoutMs,
       })), remainingMs);
       armIdleTimer();
-      const response = await fetch(url, { signal: controller.signal });
+      const response = await fetch(requestUrl, { signal: controller.signal });
       if (!response.ok) {
         if (response.status === 404 && resource === "metadata") {
           return { status: 404, bytes: null };
@@ -73,7 +77,7 @@ export const downloadHostRuntimeResponse = async (url, {
         receivedBytes = size;
         armIdleTimer();
       });
-      return { status: response.status, bytes };
+      return { status: response.status, bytes, requestUrl };
     } catch (error) {
       if (controller.signal.aborted) {
         lastError = controller.signal.reason;
@@ -102,6 +106,12 @@ export const downloadHostRuntimeResponse = async (url, {
       || (reason === "timeout" && timeoutKind === "idle")
       || (reason === "http" && httpStatus >= 500);
     if (!retryable || attempt > retryDelaysMs.length) throw lastError;
+    // Используем следующую штатную попытку. Не начинаем новый цикл повторов
+    // и не переносим на другой домен ошибки HTTP, TLS или проверки пакета.
+    // При отказе DNS на обоих адресах даём каждому ещё одну попытку.
+    if (dnsFallback && isRuntimeDnsError(lastError.diagnostic)) {
+      requestUrl = requestUrl === url ? dnsFallback : url;
+    }
     const delay = retryDelaysMs[attempt - 1];
     if (Date.now() + delay >= deadline) {
       throw failure("timeout", { timeoutKind: "total", timeoutMs: totalTimeoutMs });
